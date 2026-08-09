@@ -46,23 +46,39 @@ The scheduler uses a two-phase algorithm (filter, then score).
 - **Taint**: a mark on a **node** that **repels** Pods (push). A node with a taint of `gpu=true:NoSchedule` refuses any Pod that does not tolerate it. Subsequent examples: `NoSchedule` (no new Pods), `PreferNoSchedule` (try to avoid), `NoExecute` (no new Pods and evict existing Pods that don't tolerate).
 - **Toleration**: a mark on a **Pod** saying "I am allowed to run on a node with that taint." Operators used are `Equal` (key and value must match) and `Exists` (only the key must exist).
 - The control plane nodes are automatically tainted with `node-role.kubernetes.io/control-plane:NoSchedule` to keep user workloads off them.
+- Scheduling is evaluated **once at creation time**. If a node's label changes later, existing Pods are NOT moved; use a descheduler to re-evaluate and re-balance placement.
+- **Maintenance workflow**: taint the node (`kubectl taint nodes <node> maintenance=true:NoSchedule`), existing Pods stay running and new Pods without a toleration are rejected, run maintenance, then remove the taint. `kubectl cordon <node>` achieves the same without a taint object.
+- **Dedicated node example**: taint GPU nodes (`nvidia.com/gpu=true:NoSchedule` or `dedicated=gpu:NoSchedule`) so only ML Pods with the matching toleration land there; normal Pods are kept off expensive hardware.
+- **Alert** on `FailedScheduling` events and monitor Pending Pods as a proactive best practice.
+- **Performance**: in 1,000+ node clusters, complex preferred-affinity scoring must score all candidate nodes and consumes scheduler CPU.
 
-### Pod Priority and Preemption (Lesson 17)
+### Pod Priority and Preemption (Lesson 4)
 
 - A **PriorityClass** is a cluster-scoped object mapping a name to an integer `value`. Higher value = more important.
 - **Preemption** (default `preemptionPolicy: PreemptLowerPriority`) is the scheduler-level action where, if no node can fit a high-priority Pending Pod, the scheduler picks lower-priority "victim" Pods to delete so the important Pod can schedule.
 - A sys Pod is much more important than a sacrificial batch job. This lets you run clusters near 100% by packing low-priority jobs in the gaps and reclaiming the space on demand.
-- **QoS vs Priority** distinction: QoS determines which Pods the kubelet kills when a node runs out of memory (eviction/OOM). PriorityClass determines which Pods the scheduler kills to make room for a more important Pending Pod.
-- If `preemptionPolicy: Never`, a Pod jumps ahead in the scheduling queue but never kills other Pods; it runs when space frees up naturally.
+- The **QoS vs Priority** distinction: QoS determines which Pods the kubelet kills when a node runs out of memory (eviction/OOM). PriorityClass determines which Pods the scheduler kills to make room for a more important Pending Pod.
+- **Myth**: high priority does NOT make a Pod run faster; it only affects scheduling order and victim selection. Once running, CPU/memory limits dictate performance.
+- Preempted victims get a **grace period** via `terminationGracePeriodSeconds` to shut down cleanly; the scheduler may force-kill them if the high-priority Pod waits too long.
+- **PDB caveat**: PodDisruptionBudgets protect against voluntary disruptions, but preemption can bypass them.
+- **PriorityClass deletion**: existing Pods keep their priority; only new Pods referencing the deleted class are blocked.
+- A **`Preempted`** event in `kubectl describe pod` lists the name of the victim Pod that was killed.
+- If `preemptionPolicy: Never`, a Pod jumps ahead in the scheduling queue but kills no other Pods, so it stays **Pending** if there is no room; it runs once space frees up naturally.
 
-### Node Affinity and Pod Anti-Affinity (Lesson 25)
+### Node Affinity and Pod Anti-Affinity (Lesson 5)
 
 - **Node Affinity** is the expressive upgrade to `nodeSelector` you match against **node labels**. Supports operators like `In`, `NotIn`, `Exists`.
 - **Pod Anti-Affinity** matches against **Pod labels** on nodes; it is how you keep replicas of the same app spread apart.
 - Both affinity types have two modes:
   - `requiredDuringSchedulingIgnoredDuringExecution`: hard rule. If not met, the Pod stays Pending.
   - `preferredDuringSchedulingIgnoredDuringExecution`: soft rule. The scheduler tries, but ignores it if impossible.
-- **topologyKey** defines the boundary for anti-affinity spreading: `kubernetes.io/hostname` = separate by node; `topology.kubernetes.io/zone` = separate by cloud availability zone (protects against a whole datacenter outage).
+- **Node failure behavior**: with a required rule, the Pod may stay **Pending** if no matching node is left; with a preferred rule, the Pod is rescheduled onto the remaining nodes, violating the preference but keeping the app online.
+- **Performance cost**: Pod anti-affinity must evaluate the new Pod against all running Pods, so it is more expensive than node-affinity on 1,000+ node clusters.
+- A typical failure message looks like:
+  ```
+  0/3 nodes are available: 1 node(s) had untolerated taints, 2 node(s) didn't match pod anti-affinity rules
+  ```
+- **topologyKey** defines the boundary for anti-affinity spreading: `kubernetes.io/hostname` = separate by node; `topology.kubernetes.io/zone` = separate by cloud availability zone (protects against a whole datacenter outage). Real-world example: spreading Redis replicas across zones so one datacenter outage only removes a fraction of cache capacity.
 
 ### How Controllers Reconcile
 

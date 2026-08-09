@@ -44,6 +44,13 @@ Probes keep the car on the road by checking whether each container is alive and 
 | Query language | None | PromQL |
 | Who consumes it | The Horizontal Pod Autoscaler | Humans and Alertmanager |
 
+### The Metrics Server and the Metrics API
+- **Metrics API (`metrics.k8s.io`):** the API that `kubectl top` and the HPA query. It is served by the Metrics Server.
+- **API Aggregation:** the Metrics Server registers as an aggregated API server. `kubectl top` sends its request to the API server, which proxies it to the Metrics Server; this makes `kubectl top` feel like a native kubectl command even though the data lives in a separate Pod.
+- **Source of numbers:** the Metrics Server polls every kubelet's Summary API at `/metrics/resource/v1beta1` every 60 seconds; the kubelet reads each container's cgroup stats (CPU accounting, memory pages) and returns JSON, and the Metrics Server keeps only the latest snapshot in memory.
+- **The "never grows etcd" rationale:** metrics are not persisted, precisely so the core etcd database stays small and fast. If you need history, use Prometheus.
+- **Scale/reliability:** the Metrics Server is lightweight, but a single instance cannot keep up with 1,000+ nodes. Scale it out or use a cloud-native equivalent (CloudWatch Container Insights, Google Cloud Monitoring, Azure Monitor) at that size.
+
 ### Prometheus architecture terms
 - **Pull model:** Prometheus makes an HTTP GET to each app's `/metrics` endpoint every scrape interval. If the app does not expose `/metrics`, Prometheus cannot see it. (Push is the exception, via the Pushgateway, for batch jobs that finish before a scrape.)
 - **Targets:** The list of endpoint addresses Prometheus scrapes. A target is `Up` (value 1) if the last scrape succeeded, `Down` (0) if it failed.
@@ -70,12 +77,25 @@ histogram_quantile(0.99, rate(latency_bucket[5m]))   # p99 latency
 - **LogQL** is Loki's query language, similar in spirit to PromQL but filtering text: `{namespace="default"} |= "ERROR"`.
 - Internal split: **Distributor** validates/incoming, **Ingester** builds chunks in memory and flushes to storage, **Querier** executes LogQL on read.
 - Unlike Prometheus (pull), shipping logs is a **push** model: Promtail pushes to Loki.
+- **Security/production:** encrypt transport (TLS) between Promtail and Loki when they cross a network boundary, and apply RBAC so only the Grafana service account can query the Loki API. For shared Loki instances, use tenant/namespace separation (Loki multitenancy) so team A cannot read team B's logs.
+- **Pre-configure Grafana with the Loki datasource** during the Grafana Helm install via `--set datasources."datasources\.yaml".apiVersion=1` etc., instead of adding it by hand afterwards.
+- **Promtail targets:** `kubectl port-forward svc/loki-promtail 9080:9080 -n loki` and open `http://localhost:9080/targets` to preview what Promtail is tailing on this node.
+- **Keep streams clean:** use Promtail `relabel_configs` `drop` rules to cut high-cardinality/noisy labels before they reach Loki (cardinality = number of distinct label streams).
 
 ### Kubernetes logging strategies
-1. **stdout/stderr (default + required):** apps stream logs to stdout/stderr; the container runtime writes them to JSON files at `/var/log/snapshots/<ns>_<pod>_<uid>/<container>/<count>.log`. This is the Twelve-Factor App pattern and the only stream `kubectl logs` can read.
-2. **Centralized via a DaemonSet shipper (Promtail, Fluentd, Fluent Bit, Vector):** one shipper per node reads `/var/log/snapshots/` and forwards to a central store (Loki/ELK). This is mandatory in production: search across every node, months of history, survives Pod deletion.
+1. **stdout/stderr (default + required):** apps stream logs to stdout/stderr; the container runtime writes them to JSON files at `/var/log/pods/<ns>_<pod>_<uid>/<container>/<count>.log`. This is the Twelve-Factor App pattern and the only stream `kubectl logs` can read.
+2. **Centralized via a DaemonSet shipper (Promtail, Fluentd, Fluent Bit, Vector):** one shipper per node reads `/var/log/pods/` and forwards to a central store (Loki/ELK). This is mandatory in production: search across every node, months of history, survives Pod deletion.
 3. **Sidecar pattern:** for legacy apps that must write to a file, a sidecar container tails the shared file and prints it to its own stdout so the shipper can see it.
 4. **Structured logs:** emit JSON lines (`{"level":"error","message":"DB down"}`) so LogQL can parse fields (`{namespace="prod"} | json | level="error"`) instead of grepping text. Never print secrets, PII, or card numbers to stdout.
+
+### How `kubectl logs` reaches the logs (transport)
+- `kubectl logs` does not read the file itself. The API Server proxies the request to the kubelet on the Pod's node via the kubelet's gRPC **LogHandler**; the kubelet streams the JSON log file back and kubectl renders it as text.
+- On a multi-container Pod you must pass `-c <container>`. Without it you get `error: a container name must be specified for pod <pod>, choose one of: [...]`.
+
+### Log rotation and the "missing file" gotcha
+- The `json-file` driver writes each stdout/stderr line as a JSON entry to `/var/log/pods/<ns>_<pod>_<uid>/<container>/<count>.log` (`0.log`, then `1.log` after a restart).
+- Rotation is size-based with kubelet flags `containerLogMaxSize` (default 10MB) and `containerLogMaxFiles`: when `0.log` hits the max size it rotates to `0.1.log` and a fresh `0.log` starts, so a noisy app cannot fill the node disk.
+- `unable to retrieve container logs` means the file is missing, e.g. the container was killed before it could flush its output buffers. Centralized logging solves this.
 
 ### The three probes (health checks)
 | Probe | On failure | Purpose | Use for |
@@ -90,8 +110,27 @@ Key rules:
 - A failed `readinessProbe` never restarts anything; it only unplugs traffic.
 - Never point liveness at a dependency (DB). Restarting the app will not fix the database: use readiness for that, liveness only for "am I unrecoverable".
 
+### Probe internals (implemented by the kubelet)
+- The kubelet's **ProbeManager** runs one goroutine per configured probe: `httpGet` uses the Go HTTP client against the Pod IP/path, `exec` goes through the CRI.
+- Each result is written to the Pod's `.status.containerStatuses` and `.status.conditions` (e.g. `Ready=False` when readiness fails).
+- The **EndpointController** in the control plane watches the Ready condition; when it flips to `False`, it removes the Pod IP from the Service's Endpoints so new traffic stops.
+- On the `failureThreshold`-th consecutive liveness failure the kubelet sends **SIGTERM** to the container process (restart on the same node).
+
+### Probe tuning rules
+- Keep `periodSeconds` between 5-10s; `1s` hammers the app and skews metrics/CPU.
+- Readiness/health endpoints must **not require authentication** (the kubelet's probe cannot log in) and must be lightweight: a fast 200, no heavy checks, or every probe delays traffic.
+- Use separate endpoints: `/healthz` for liveness (dead -> restart), `/readyz` for readiness (deps/thread pools).
+
 ### Desired components (what "full observability" means)
 - Metrics Server (HPA + `kubectl top`), Prometheus + node-exporter + kube-state-metrics (history), Grafana (UI), Alertmanager (alerts), Promtail + Loki (logs), Tempo/Jaeger (traces), plus `startup*/*probe` on every workload.
+
+### The kube-prometheus-stack in practice
+- One Helm install (`kube-prometheus-stack`) brings Prometheus, Grafana, Alertmanager, node-exporter, and kube-state-metrics plus the Prometheus CRDs.
+- The default Grafana/Prometheus login is `admin / prom-operator`; change it immediately.
+- In addition to **ServiceMonitor** there are two more scrape/rule CRDs: **PodMonitor** (selects Pods directly when there is no Service) and **PrometheusRule** (defines alerting rules evaluated by Prometheus).
+- Secure the UIs: Grafana and Alertmanager expose sensitive infrastructure, so put them behind SSO/OIDC or a VPN; never expose them to the public internet.
+- Give Prometheus its own resources (requests with reasonable limits) so the scheduler never treats it as invokable and OOM-kills the metrics source.
+- Watch the scrape cost: ~1000 Pods means ~1000 HTTP GET `/metrics` per scrape interval. Tune scrape intervals in large clusters and remove high-cardinality labels.
 
 ## 3. Key Commands
 
@@ -102,17 +141,26 @@ kubectl top pods
 kubectl top pod -l app=myapp
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts && helm repo update
 helm install monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace
+kubectl get secret -n monitoring monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d   # default login: admin / prom-operator
 kubectl port-forward svc/monitoring-grafana 3000:80 -n monitoring
 kubectl port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090 -n monitoring
 
 # Logs
-kubectl logs <pod> -c <container>         # multi-container: -c required
+kubectl logs <pod> -c <container>         # multi-container: -c required; else "a container name must be specified"
 kubectl logs <pod> --previous             # crash logs (reads <count-1>.log)
 kubectl logs -f -l app=myapp --tail=200
 kubectl logs <pod> --since=10m
 helm repo add grafana https://grafana.github.io/helm-charts && helm repo update
 helm install loki grafana/loki --namespace loki --create-namespace --set service.type=ClusterIP
 helm install promtail grafana/promtail --namespace loki
+helm install my-grafana grafana/grafana --namespace loki \
+  --set admin.user=admin --set admin.password=admin \
+  --set datasources."datasources\.yaml".apiVersion=1 \
+  --set datasources."datasources\.yaml".datasources[0].name=Loki \
+  --set datasources."datasources\.yaml".datasources[0].type=loki \
+  --set datasources."datasources\.yaml".datasources[0].url=http://loki:3100 \
+  --set datasources."datasources\.yaml".datasources[0].access=proxy
+kubectl port-forward svc/loki-promtail 9080:9080 -n loki   # http://localhost:9080/targets shows what Promtail tails
 
 # Probes / debug
 kubectl get pod <name>                    # watch RESTARTS column (liveness)
@@ -204,8 +252,13 @@ scrape_configs:              # inside the Promtail daemonset config
     target_label: namespace
   - source_labels: [__meta_kubernetes_pod_name]
     target_label: pod
+  - source_labels: [__meta_kubernetes_pod_container_name]
+    target_label: container
+  - action: drop
+    regex: ^(debug|audit)\.log$
+    source_labels: [__path__]      # drop noisy streams before they reach Loki
 ```
-Explanation: Promtail runs as a DaemonSet (one per node) so it can read `/var/log/snapshots/`. `kubernetes_sd_configs.role: pod` tells it to discover every Pod on the node via the API. `relabel_configs` copies internal discovery labels `__meta_kubernetes_namespace` and `__meta_kubernetes_pod_name` onto the final `namespace` and `pod` labels you then filter with LogQL (`{namespace="default"}`). Because `serviceAccountName` is set on the DaemonSet, Promtail may call the API for discovery.
+Explanation: Promtail runs as a DaemonSet (one per node) so it can read `/var/log/pods/`. `kubernetes_sd_configs.role: pod` tells it to discover every Pod on the node via the API. `relabel_configs` copies internal discovery labels `__meta_kubernetes_namespace` and `__meta_kubernetes_pod_name` onto the final `namespace` and `pod` labels you then filter with LogQL (`{namespace="default"}`). The `action: drop` rule removes high-cardinality/noisy file streams (here debug/audit logs) before they are pushed, keeping the label/stream cardinality low. Because `serviceAccountName` is set on the DaemonSet, Promtail may call the API for discovery.
 
 ## 5. How It All Fits Together
 

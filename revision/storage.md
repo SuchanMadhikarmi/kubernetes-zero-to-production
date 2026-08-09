@@ -30,11 +30,22 @@ Flow: Pod -> mounts PVC -> PVC binds to a PV -> PV is backed by a real disk (pro
 | `configMap` / `secret` | Pod-applied files | Inject config/credentials as files into the container. |
 | `persistentVolumeClaim` | Independent of Pod | Databases and any data that must survive restarts. |
 
-`emptyDir`, `hostPath`, `configMap`, and `secret` volumes still die (or move) with the Pod. Nothing survives unless a PVC backs it.
+`emptyDir`, `hostPath`, `configMap`, and `secret` volumes still die (or move) with the Pod. Nothing survives unless a PVC backs it. Cost: PVs provision a real cloud disk and cost money (per GB + IOPS); `emptyDir` and `hostPath` are free node-local scratch. Save PVs for stateful workloads, not stateless frontends.
 
 ### PersistentVolume (PV)
 
 A cluster-level resource representing physical storage (EBS, GCE PD, NFS, local disk). It is created by an admin (static) or by a StorageClass/provisioner (dynamic). Has **access modes** and a **reclaim policy**.
+
+### PV lifecycle phases
+
+| Phase | Meaning |
+|-------|---------|
+| `Available` | PV exists, no PVC claimed it yet. |
+| `Bound` | A PVC claimed the PV and the disk is in use. |
+| `Released` | The PVC was deleted; the PV holds the data and now follows its `reclaimPolicy` (`Retain` keeps the disk for admin reuse, `Delete` destroys it). |
+| `Failed` | An automatic reclaim failed and manual cleanup is required. |
+
+The transition that surprises people is `Bound -> Released`: the disk still holds your data at that point, so `Retain` gives you recovery time before manual cleanup.
 
 ### PV access modes
 
@@ -75,6 +86,8 @@ A StorageClass tells Kubernetes *how* to create a PV from a claim. It has three 
 
 plus `parameters` (disk type, IOPS, etc.) and `allowVolumeExpansion` (enable resizing).
 
+In kind, the default `standard` StorageClass has no real cloud backend: it simulates disks using `hostPath` directories on the control-plane node. In the cloud, `parameters` also control encryption - PVs are not encrypted by default, so production StorageClasses should set encrypted disks (e.g. AWS EBS Encryption via `encrypted: true` and `kmsKeyId`, or the GCE/Azure equivalent).
+
 ### Reclaim policies
 
 - `Delete`: deleting the PVC also destroys the underlying cloud disk. Data is lost.
@@ -95,7 +108,11 @@ kubectl describe pvc <name>   # check events if Pending
 kubectl describe pv <name>    # PV status and reclaim policy
 kubectl get pvc <name> -o jsonpath='{.spec.volumeName}'   # bound PV name
 kubectl get events -A | grep -i volume   # provisioning errors
-kubectl patch pvc <pvc> -p '{"metadata":{"finalizers":null}}'   # last-resort unstuck
+kubectl create -f pv.yaml     # apply a static PV (admin, rare in prod)
+kubectl delete pvc <name>     # delete a claim (follows the reclaimPolicy)
+kubectl exec <pod> -- cat /mnt/data/log   # read a file inside the PVC-backed container
+kubectl logs <pod>            # verify data recovered after a Pod crash
+kubectl patch pvc <name> -p '{"metadata":{"finalizers":null}}'   # last-resort unstuck
 ```
 
 ## 4. YAML Patterns
@@ -179,7 +196,7 @@ spec:
 2. Developer creates a PVC requesting a size/access mode.
 3. The persistent volume controller finds a matching free PV and sets it `Bound` to that PVC.
 4. A Pod mounts the PVC via `claimName` and writes to `mountPath`.
-5. When the PVC is deleted, the PV is released and follows its `reclaimPolicy`.
+5. When the PVC is deleted, the PV transitions to `Released` and follows its `reclaimPolicy` (`Retain` keeps the disk for admin recovery, `Delete` destroys it).
 
 ### Dynamic provisioning flow
 
@@ -206,6 +223,8 @@ spec:
 
 The same idea online: Pod -> PVC -> StorageClass -> PV -> physical disk.
 
+Mechanics: the kubelet mounts the node's volume directory into the container filesystem namespace via the `mount` syscall, and containerd bind-mounts that directory into the container at `/data`.
+
 ## 6. Common Mistakes and Gotchas
 
 | Mistake | Why | Fix |
@@ -226,6 +245,7 @@ The same idea online: Pod -> PVC -> StorageClass -> PV -> physical disk.
 | PVC `Lost` | The backing PV was deleted/removed. | Recreate/locate the PV, confirm a matching PV exists; inspect the disk (cloud/console/attach). |
 | PVC `Terminating` | PV/PVC finalizer stuck; storage disk still exists. | Release the storage, then patch the finalizer as a last resort. |
 | Data gone after deleting PVC | `Delete` reclaim policy destroyed the disk. | Use `Retain` for critical data; recover from cloud snapshots/backup (e.g. Velero). |
+| Database (DB) is slow under load | Disk IOPS tier exhausted (gp3 baseline vs provisioned IOPS). | Watch cloud IOPS/latency metrics (`kubectl` does not show IOPS); provision a higher tier (e.g. io2 vs gp3) for latency-sensitive DBs. |
 
 Always start with `kubectl describe pvc` and `kubectl get events -A` — they surface the real provisioning error (nonexistent class, quota, driver, RWO conflicts).
 

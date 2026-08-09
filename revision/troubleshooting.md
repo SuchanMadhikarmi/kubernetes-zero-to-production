@@ -35,6 +35,8 @@ Treat this as mandatory order, not a menu:
 4. **Inspect runtime logs:** `kubectl logs` (and `--previous` for crashed containers).
 5. **Lateral thinking:** check dependencies (Services, Endpoints, ConfigMaps) and permissions before blaming the app. (+ `kubectl auth can-i` for RBAC.)
 
+The canonical funnel names the same order: **Get -> Describe -> Logs -> Dependencies -> RBAC**. Later stages almost never explain earlier failures, so exhaust each stage before jumping to RBAC or the app code.
+
 When an incident is active the order collapses to: **Detection -> Investigation -> Mitigation (stop the bleeding) -> Root Cause Analysis -> Post-Mortem**. Mitigation first, RCA later.
 
 ## 2. Core Concepts
@@ -84,11 +86,30 @@ When a **node** runs out of a resource, the Kubelet sets a **Node Condition** an
 | DiskPressure | Node disk space is low (often logging/emptyDir). |
 | PIDPressure | Node is low on process IDs (PID cgroup). |
 
+### DiskPressure: the logging agent and emptyDir trap
+
+- **Logging agents** such as Fluent Bit (Deployment/DaemonSet) write logs to the node disk. If the agent has no rotation or retention, chatty apps (and the agent itself) fill `/var/log` until `nodefs.available` crosses the eviction threshold.
+- **emptyDir** shares the node's ephemeral storage. A container writing large temporary data into an `emptyDir` can fill the node disk no matter how small its memory limit.
+
+Prevention and monitoring:
+
+- Set `requests` and `limits` on the container's `ephemeral-storage` to cap transient writes.
+- Give the logging agent a rotation/retention policy and its own storage limit.
+- Alert on node disk free/usage so you act before `DiskPressure=True`, and locate the top emptyDir writers (`du` from a debug container) to resize or fix them.
+
 When a hard eviction threshold is crossed (default memory: `memory.available < 100Mi`), the Kubelet ranks every pod and kills the lowest ones until resources recover:
 
 1. BestEffort (no request/limit) dies first.
 2. Burstable, killed in order.
 3. Guaranteed (request == limit) only as a last resort.
+
+The ranking is decided by three criteria applied in order:
+
+1. **How far a pod exceeds its requests** -- the biggest over-consumer is ranked first.
+2. **QoS class** -- BestEffort above Burstable above Guaranteed.
+3. **PriorityClass** -- the lower the priority value, the earlier the pod is evicted. This is why a Guaranteed pod with a low PriorityClass can still lose before a Burstable pod with a high one: protect critical work with Guaranteed QoS AND high priority.
+
+The eviction signal flow is graceful by default: the Kubelet sends **SIGTERM** so containers shut down and drain, then **SIGKILL** if the process does not exit. In a critical state the Kubelet may skip SIGTERM and go straight to SIGKILL. Exit codes line up: 143 = graceful SIGTERM, 137 = SIGKILL (also the OOM killer).
 
 Distinguish the two death causes:
 
@@ -101,6 +122,43 @@ Distinguish the two death causes:
 - **Soft eviction threshold:** a warning line set earlier that provides a grace period (`eviction-soft-grace-period`) before the Kubelet violates it, giving pods time to shed work.
 
 While `MemoryPressure=True`, the scheduler stops placing new pods on that node, and the ReplicaSet controller recreates evicted replicas on healthier nodes.
+
+### NodeAllocatable: the capacity that is actually schedulable
+
+A node's `capacity` is not all schedulable. The Kubelet first reserves `system-reserved` (host OS, SSH, system daemons) and `kube-reserved` (kubelet, container runtime, CNI, kube-proxy), plus the eviction thresholds. Only the remainder, **NodeAllocatable**, is offered to pods:
+
+```text
+NodeAllocatable = Capacity - system-reserved - kube-reserved - eviction threshold
+```
+
+`kubectl describe node <node>` prints this in the `Allocatable:` section, and it is the only number the scheduler can fill. Reserve too little and the node's own daemons starve during pressure; reserve too much and schedulable capacity is wasted. Treat the reservation itself as a resource: a leak in the node-level reservation drains memory just like a pod.
+
+### Tuning eviction thresholds (`--eviction-hard`)
+
+The `100Mi` default is a kubelet flag, not a universal constant. Tune it per node profile:
+
+```text
+--eviction-hard=memory.available<100Mi,nodefs.available<10%,imagefs.available<15%
+```
+
+Set `--eviction-soft` earlier and `--eviction-soft-grace-period` for a warning window that gives batch workloads time to finish. Match thresholds to node size and burst profile: a huge memory node with a tiny threshold evicts too late.
+
+### Eviction thrashing (evicted -> recreated -> evicted)
+
+Eviction is not self-healing. The ReplicaSet controller recreates every evicted replica; if the node is still stressed or the pressure was never fixed, the replacement pod is evicted again. This **evicted -> recreated -> evicted** loop burns CPU, network, and disk cluster-wide. Break it by fixing the leaking workload, giving it proper limits (or Guaranteed QoS), scaling the node, or draining and temporarily scaling the ReplicaSet down.
+
+### PodDisruptionBudget: voluntary only
+
+A **PodDisruptionBudget (PDB)** keeps a minimum number of replicas available across **voluntary disruptions**: cordon, drain, cluster upgrades. Node-pressure evictions are **involuntary** and ignore the PDB entirely. To keep a critical app alive during MemoryPressure, use Guaranteed QoS + limits + a high PriorityClass — not a PDB.
+
+### ResourceQuota and LimitRange: preventing evictions before they start
+
+Eviction is the safety net; the first line of defense is admission-time limits per namespace:
+
+- `ResourceQuota` caps the total CPU/memory/ephemeral-storage that a namespace can claim.
+- `LimitRange` caps per-pod/container values and applies default requests/limits so a developer cannot create a BestEffort pod by omission.
+
+Together they are the DoS protection in shared or multi-tenant clusters: without them, one leaking team's workload can starve a node and evict every other tenant.
 
 ### Networking: Endpoints and DNS
 
@@ -124,6 +182,7 @@ kubectl get events -A --sort-by='.lastTimestamp'
 
 # Drill into a pod
 kubectl describe pod <name>            # Events + Conditions (root cause)
+kubectl describe pod <name> | grep -A 5 Events   # skip straight to the Events block
 kubectl logs <name>                     # current container logs
 kubectl logs <name> --previous           # logs of the crashed container
 kubectl logs <name> -c <container>       # specific container (multi-container)
@@ -143,10 +202,12 @@ kubectl get pod <name> -o jsonpath='{.status.qosClass}'   # QoS class
 kubectl auth can-i <verb> <resource>    # RBAC check
 ```
 
-### `kubectl port-forward` vs `kubectl exec` (which when)
-
-- **`kubectl exec`** = get a shell inside a running container to inspect processes, files, or run tools. Use it when the container IS running but behaving.
+- **`kubectl exec`** = get a shell inside a running container to inspect processes, files, or run tools. Use it when the container IS running but behaving strangely.
 - **`kubectl port-forward`** = map a local port to a pod/service so you can test connectivity from your machine to a service that has no external exposure. Use it to verify the app responds on the right port during diagnostics. It is a debugging aid only, not a production access mechanism.
+
+### Centralized logging (Loki / ELK) at scale
+
+`kubectl logs` reads one pod at a time; on 1000+ pods it is far too slow to search. Forward logs to a centralized store — Loki (Grafana) or ELK (Elasticsearch + Logstash + Kibana) — and query by namespace/pod over a time window in one pass. Central logs also survive pod restarts and node moves, so the evidence is never lost with the container.
 
 ## 4. A Structured Debugging Flow
 
@@ -167,6 +228,26 @@ Use this exact numbered sequence when any pod or service misbehaves:
 8. **Change one variable at a time.** Apply a fix, verify recovery, then move to the next issue. Do not guess. Delete nothing until the evidence is captured.
 
 Order recap: **get pods -> describe pod (events) -> logs (previous) -> dependencies/endpoints -> permissions.**
+
+### RBAC for application team self-debugging
+
+Developers must be able to self-diagnose; otherwise every event query becomes an SRE ticket. Grant them a read-only Role in their namespace so they can `kubectl describe` and `kubectl logs` their own pods:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-debugger
+rules:
+- apiGroups: [""]
+  resources: ["pods", "events"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods/log", "pods/status"]
+  verbs: ["get"]
+```
+
+With this in place developers run the debug funnel themselves and only escalate with evidence. Read-only is enough; do not grant delete or exec() unless there is an explicit need.
 
 ## 5. Pod Status Cheat
 
@@ -193,6 +274,10 @@ Order recap: **get pods -> describe pod (events) -> logs (previous) -> dependenc
 - **Port-forward as a production slip:** port-forward is a debugging aid, not production access.
 - **Forgetting empty Endpoints:** a Service with no Endpoints is broken even when the pods are Running but not Ready (selector mismatch / readiness).
 - **Failure to capture events quickly:** events expire after ~1 hour by default.
+- **Treating eviction as self-healing (thrashing):** an evicted pod is recreated immediately and can be evicted again, looping `evicted -> recreated -> evicted` until the pressure source is fixed. Fix the workload or the node; do not wait it out.
+- **Relying on a PDB against node pressure:** PDBs constrain voluntary disruptions (drain, cordon, upgrade); node-pressure evictions ignore them. Protect critical workloads with Guaranteed QoS, limits, and a high PriorityClass.
+- **Tailing logs per pod at fleet scale:** on a 1000+ pod cluster, query a centralized detail engine (Loki/ELK) instead of looping `kubectl logs`; central logs also survive restarts.
+- **No `ResourceQuota`/`LimitRange` in shared clusters:** one team's leaked workload can pressure a node and evict its neighbors; admission-time limits stop this at creation.
 
 ## 7. Quick Troubleshooting Scenarios (Workers)
 
@@ -206,11 +291,15 @@ Order recap: **get pods -> describe pod (events) -> logs (previous) -> dependenc
 ## 8. 30-Second Recap
 
 - Mental model: start wide (cluster) and funnel to the narrowest part (code). Outside-in: Service -> Endpoints -> Pod -> Container -> code.
-- 5 steps: Get pods -> Describe -> Logs (`--previous`) -> Dependencies -> Permissions.
+- 5-step funnel: Get pods -> Describe -> Logs -> Dependencies -> RBAC (use `--previous` for crashed containers).
 - Pending = Scheduler; ImagePullBackOff = Runtime; ContainerCreating = Kubelet (mounts/secret/ConfigMap); CrashLoopBackOff = App code.
 - OOMKilled = kernel kills a container for its own limit; Evicted = Kubelet saves the node from pressure.
-- Eviction order: BestEffort (request == open) first, then Burstable, then Guaranteed last.
-- Node conditions: `MemoryPressure` / `DiskPressure` / `PIDPressure`. Default hard threshold: `memory.available < 100Mi`.
+- Eviction ranking: exceed requests (1), QoS class (2), PriorityClass (3, lowest first).
+- Eviction signal: SIGTERM first, then SIGKILL if needed; exit codes 143 / 137.
+- Node conditions: `MemoryPressure` / `DiskPressure` / `PIDPressure`. Default hard threshold: `memory.available < 100`.
+- `NodeAllocatable = Capacity - system-reserved - kube-reserved - eviction threshold`; that is the only capacity the scheduler can fill.
+- Evictions are involuntary and ignore PDBs (which only bound voluntary drains); prevent DoS with `ResourceQuota` + `LimitRange`.
+- Eviction thrashing is `evicted -> recreated -> eviction `; fix the pressure source or the workload, do not wait it out.
 - While under pressure the scheduler skips that node; ReplicaSet re-creates evicted pods on healthy nodes.
 - `kubectl exec` inspects a running container; `kubectl port-forward` tests network reachability.
 - Change one variable at a time; never delete evidence; always read events before guessing.

@@ -20,16 +20,23 @@ Think of it like a food truck:
 
 The two ideas only meet inside a Pod spec: the Pod pulls config from ConfigMaps/Secrets and tells the scheduler/kernel how much resource it needs.
 
+Two principles glue this together:
+
+- **Twelve-Factor App**: configuration is injected at runtime, not baked into the image. The exact same image is promoted from Dev to Staging to Prod; only the attached config changes.
+- **Overcommit**: the scheduler reserves more requests than the node's physical capacity, relying on most Pods not using their full requests. Limits are the safety net that stops the few that do from taking down the node.
+
 ## 2. Core Concepts
 
 ### ConfigMaps
 
 - A namespaced object storing key/value pairs in `data` (plain text) or `binaryData` (base64, for binary files).
 - Values can be scalars (`APP_MODE: prod`) or whole files (a multi-line block such as `config.json: |`). Size limit is 1 MiB.
+- **Do NOT use a ConfigMap for content over 1 MiB.** Beyond the limit, use a Persistent Volume or an object store (S3) instead.
 - Delivered two ways: as environment variables (`env`/`envFrom`) or as files mounted from a `configMap` volume.
 - **Env vars are frozen at container creation.** Editing the ConfigMap does not change running containers; you must restart the Pod (or rollout).
 - **Mounted volumes do update**, but only after the kubelet sync period (~1 minute). `subPath` mounts do NOT update.
 - `immutable: true` stops the API server watching the object; use it when the app does not hot-reload config.
+- **Env-var injection has zero runtime overhead.** Mounting as a volume uses tmpfs (RAM-backed), which consumes a tiny amount of Pod memory.
 
 ### Secrets
 
@@ -39,6 +46,7 @@ The two ideas only meet inside a Pod spec: the Pod pulls config from ConfigMaps/
 - **A Secret is NOT a security boundary.** base64 is encoding, not encryption. Anyone with read access can decode it in seconds.
 - At rest in etcd, Secrets are plain base64 unless you configure **Encryption at Rest** (KMS) on the API server.
 - Production rotation: mount as a volume, update the Secret, and the file refreshes. Env-var injection needs a rollout.
+- Zero-downtime Secret rotation: update the Secret, then trigger a Rolling Update (`kubectl rollout restart deployment`) so new Replicas pick up the new value; old Pods keep serving until replaced.
 
 ### Requests vs Limits
 
@@ -47,11 +55,14 @@ The two ideas only meet inside a Pod spec: the Pod pulls config from ConfigMaps/
 | Meaning | Guaranteed minimum | Hard maximum |
 | Used by | Scheduler (node placement) | Kernel via cgroups |
 | CPU overflow | Fine - you burst | Throttled (app slows down) |
-| Memory overflow | Fine | **OOMKilled** (process killed, exit code 137) |
+| Memory overflow | Fine | **OOMKilled** (process killed by SIGKILL, exit 137 = 128 + 9) |
 
 - Units: CPU in millicores (`100m` = 0.1 core, `1` = 1 core); memory in bytes or `Ki/Mi/Gi` (binary) vs `K/M/G` (decimal). `128Mi` is a mebibyte.
 - Limits must be >= requests, otherwise the API server rejects the Pod.
 - Node pressure (kubelet eviction) kills Pods by QoS class, not by the OOMKiller.
+- **Requests map to cgroups too, not just limits.** The kubelet sets `cpu.shares` from the CPU request and a soft memory limit from the memory request; the scheduler uses the numeric values for placement, but cgroups enforce them at runtime as well.
+- **Overcommit**: the scheduler can place more Pods than the node can physically run because most Pods never consume their full requests; limits stop the few that do from harming neighbors.
+- Right-size requests/limits: profile actual usage first with `kubectl top`, then use the **Vertical Pod Autoscaler (VPA)** to align requests with real usage.
 
 ### QoS classes
 
@@ -77,10 +88,14 @@ kubectl create configmap app-config --from-file=config.json=config.json
 kubectl create secret generic db-secret --from-literal=password=hunter2
 echo -n "hunter2" | base64                          # encode for secret data
 kubectl get configmaps,secrets
+kubectl describe configmap app-config                  # keys, values, byte sizes
+kubectl describe secret db-secret                      # note: does NOT print values
 kubectl get secret db-secret -o jsonpath='{.data.password}' | base64 -d
+kubectl logs config-app                                # verify injected env vars
 kubectl get pod <name> -o yaml | grep -A 6 resources
 kubectl get pod <name> -o jsonpath='{.status.qosClass}'
-kubectl top pod <name>                              # needs Metrics Server
+kubectl top pod <name>                                  # needs Metrics Server
+kubectl top nodes                                       # per-node usage vs allocatable
 kubectl get limitrange,resourcequota -A
 kubectl describe resourcequota <name>               # shows Used vs Hard
 kubectl describe node <node> | grep -A 8 "Allocated resources"
@@ -217,12 +232,12 @@ spec:
 
 ## 5. How It Works Together
 
-**Config reaching the Pod:** you apply a ConfigMap/Secret (stored in etcd, Secrets base64; encrypted only if configured), then a Pod that references them via `valueFrom`/`envFrom`/volume. The kubelet on the scheduled node fetches the referenced object before starting the container and injects the values as env vars (frozen at creation) or tmpfs files (refreshing). A missing key stops the start with `CreateContainerConfigError`.
+**Config reaching the Pod:** you apply a ConfigMap/Secret (stored in etcd, Secrets base64; encrypted only if configured), then a Pod that references them via `valueFrom`/`envFrom`/volume. The kubelet on the scheduled node fetches the referenced object before starting the container and passes the values down the Container Runtime Interface (CRI) into the OCI runtime spec, which exposes them as env vars (frozen at creation, zero runtime overhead) or tmpfs files (refreshing). A missing key stops the start with `CreateContainerConfigError`. If a referenced ConfigMap/Secret is later deleted, the running Pod survives - but it crashes on restart, because the object is gone.
 
 **Requests scheduling, limits enforcing:**
 
-1. The scheduler sums each node's used `requests`; a new Pod fits only if its request is within the node's allocatable capacity.
-2. Once placed, the kubelet writes cgroup settings from `limits` (`cpu.cfs_quota_us`, `memory.limit_in_bytes`).
+1. The scheduler sums each node's used `requests`; a new Pod fits only if its request is within the node's allocatable capacity. Because most Pods do not use their full requests, the cluster can overcommit - schedule more Pods than the node can physically run.
+2. Once placed, the kubelet writes cgroup settings for both fields: requests become `cpu.shares` and a soft memory limit; limits become `cpu.cfs_quota_us` and `memory.limit_in_bytes`.
 3. CPU over the limit -> the kernel throttles (less CPU time). Memory over the limit -> the kernel OOM-kills the process (exit 137) and it restarts, often CrashLoopBackOff.
 4. If the whole node runs out of memory, the kubelet evicts Pods by QoS: BestEffort first, then Burstable, then Guaranteed.
 
@@ -243,7 +258,8 @@ spec:
 | Env vars with `envFrom` silently missing | Invalid key names are skipped | Use explicit `env[].valueFrom` for critical keys |
 | Limit < request | Invalid spec | Always keep limits >= requests |
 | Setting a tight CPU limit on latency-sensitive APIs | CFS throttling adds artificial latency | Set CPU requests, leave CPU limits unset |
-| No memory limits | A leak can kill the whole node | Always set memory requests and limits |
+| No memory limits | A leak or a compromised container can DoS the whole node | Always set memory requests and limits |
+| Deleting a referenced ConfigMap/Secret | Running Pods survive, but crash on restart with `CreateContainerConfigError` | Never delete config still referenced; update/rotate instead |
 | New Pod rejected right after adding a quota | Hard cap already reached | `kubectl describe resourcequota` and raise or prune |
 | Not setting any requests/limits | Pod becomes BestEffort and dies first | Give every container at least requests; Guaranteed for critical apps |
 
@@ -251,9 +267,9 @@ spec:
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| Pod stuck `CreateContainerConfigError` | Missing ConfigMap/Secret object or missing key (or wrong namespace) | `kubectl describe pod` -> Events; `kubectl get configmap/secret <name> -o yaml` and confirm the key |
+| Pod stuck `CreateContainerConfigError` | Missing ConfigMap/Secret object or missing key (or wrong namespace / object deleted after the Pod started) | `kubectl describe pod` -> Events; `kubectl get configmap/secret <name> -o yaml` and confirm the key |
 | Pod starts but env var is empty | Key exists with empty value, or `envFrom` skipped the name | `kubectl get secret <name> -o jsonpath='{.data.<key>}' \| base64 -d`; use explicit refs |
-| Container `OOMKilled`, exit code 137 | Container exceeded its memory limit (its own cgroup) | `kubectl describe pod` -> Last State; raise limit or fix the leak; not the same as node eviction |
+| Container `OOMKilled`, exit code 137 (= 128 + SIGKILL 9) | Container exceeded its memory limit (its own cgroup) | `kubectl describe pod` -> Last State; raise limit or fix the leak; not the same as node eviction |
 | Pod `Evicted` | Node under memory pressure; kubelet evicted by QoS order | `kubectl describe node` -> Conditions; reduce requests or scale cluster |
 | Random latency spikes at low CPU | CPU limit causing CFS throttling | Remove/raise the CPU limit; keep CPU requests |
 | Apply fails with "exceeded quota" | Namespace ResourceQuota hard cap hit | `kubectl describe resourcequota`; reduce requests or delete other Pods |
@@ -264,7 +280,7 @@ spec:
 - ConfigMap = plain config; Secret = base64-encoded sensitive data (NOT a security boundary - enable Encryption at Rest).
 - Inject via `env`/`envFrom` (frozen at creation, restart to change) or volumes (refresh in ~1 minute; `subPath` does not).
 - Requests are promises to the scheduler; Limits are ceilings enforced by the kernel.
-- Exceed CPU limit = throttled; exceed memory limit = OOMKilled (exit code 137).
+- Exceed CPU limit = throttled; exceed memory limit = OOMKilled (exit code 137 = 128 + SIGKILL 9).
 - QoS: Guaranteed (req == limit) survives longest; BestEffort (no req/limit) dies first; Burstable is in the middle.
 - LimitRange fills per-container defaults; ResourceQuota caps the namespace; PriorityClass orders scheduling/preemption.
 - Missing key = `CreateContainerConfigError`; over limit = `OOMKilled`; node pressure = `Evicted`.

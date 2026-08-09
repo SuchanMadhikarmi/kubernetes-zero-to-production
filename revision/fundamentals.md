@@ -19,9 +19,38 @@ An **image** is a read-only template that contains your application code plus ev
 
 Kubernetes does not create containers itself. The **kubelet** on each worker node calls a container runtime through the **CRI** (Container Runtime Interface), a standard API that any runtime (containerd, CRI-O) can implement. This abstraction is why you can swap runtimes without rewriting any manifest.
 
+### Containers vs Virtual Machines
+
+| Dimension | Virtual Machine | Container |
+|-----------|-----------------|-----------|
+| OS kernel | Own full guest kernel | Shares the host kernel |
+| Isolation | Hardware-level (hypervisor) | OS-level (namespaces and cgroups) |
+| Size | Gigabytes (GB) | Megabytes (MB) |
+| Boot time | Minutes | Seconds |
+| Resource overhead | High (runs a full OS) | Low (shares the kernel) |
+| Security boundary | Stronger (hardware isolation) | Weaker (kernel is shared) |
+
+The shared kernel is why containers are small and fast, and also why a host kernel panic kills every container on the host while a VM survives.
+
+### Container Lifecycle
+
+A container is not always running; it moves through a defined set of states:
+
+| State | Description |
+|-------|-------------|
+| Created | The runtime has registered the container, but the application process has not started yet. |
+| Running | The application process is executing inside the container. |
+| Paused | The process is frozen by the runtime; all threads are suspended. |
+| Stopped | The process has exited or been killed, deliberately or by the OOM killer. |
+| Deleted | The container filesystem and metadata are removed; all traces are gone. |
+
+A container stuck in `Created` is a debug signal: the runtime registered the container but could not start the process, so check the runtime and node-level logs instead of the app. A container that keeps cycling between `Running` and `Stopped` with high exit codes usually points to a bug or a missing dependency.
+
 ### Linux Namespaces (isolation: the blindfold)
 
-Namespaces are a kernel feature that partitions kernel resources so each process gets a private view of the system. A process inside a container believes it is alone on the machine.
+| Namespace | Isolates |
+|-----------|----------|
+| PID | Process IDs: container sees only its own process tree, with itself as PID 1 | A process inside a container believes it is alone on the machine.
 
 | Namespace | Isolates |
 |-----------|----------|
@@ -37,6 +66,19 @@ Why this matters: without namespaces, two apps on one host would collide on port
 ### cgroups (limitation: the leash)
 
 **cgroups** (Control Groups) account for, limit, and isolate how much CPU, memory, and I/O a collection of processes can consume. In cgroup **v1** each resource has its own hierarchy (for example `/sys/fs/cgroup/memory/memory.limit_in_bytes`); in **v2** there is a single unified hierarchy under `/sys/fs/cgroup` with files such as `cpu.max` and `memory.max`. CPU limits are enforced by the **CFS** (Completely Fair Scheduler) through throttling. Memory limits are enforced by the memory cgroup: if a process exceeds its limit, the kernel's **OOM Killer** terminates it and the container exits with code 137 (`OOMKilled`). Why this matters: cgroups are the "noisy neighbor" defense that stops one leaked app from crashing the whole node, and the accounting they provide is what lets Kubernetes schedule workloads by **requests**.
+
+You can see the same mechanism in plain Docker: the runtime flags `--memory="512m"` and `--cpus="1"` each create a cgroup behind the scenes (a memory cgroup limiting RAM to 512 MB, and a CPU cgroup capping the process to one core), so `kubectl`'s `resources` block is just the Kubernetes-native way of expressing those same cgroup limits.
+
+### Container Hardening
+
+A container is **not** a hard security boundary. It is only OS-level isolation: namespaces plus cgroups. A **breakout** escapes that isolation and usually results in host access, so treat containers as internally isolated but externally hostile by hardening them with defense in depth:
+
+- **Run as a dedicated non-root user.** Base images often default to root; running root means an escape is root on the host. Define a non-root user in the Dockerfile and enforce it in Pod specs with `securityContext.runAsNonRoot` and `runAsUser`.
+- **Use a read-only root filesystem** where the app writes nothing: `securityContext.readOnlyRootFilesystem` blocks writes to the rootfs and reduces the attack surface.
+- **Drop/minimize Linux capabilities.** A container process starts with a broad set of Linux capabilities. Drop `ALL` and re-add only what the app actually needs.
+- **Never bake secrets into images.** Image layers are immutable and can be inspected; inject credentials at runtime via Kubernetes **Secrets** (Module 06).
+- **Prefer minimal base images and multi-stage builds** to shrink the image surface (fewer packages to exploit).
+- **Use `hostPID: true` deliberately.** Sharing the host PID namespace lets a container see host processes; it is useful for debug or node agents but weakens isolation and should not be default.
 
 ### Pods
 
@@ -59,7 +101,24 @@ kubectl selects config by precedence: `--kubeconfig` flag, then the `KUBECONFIG`
 
 ### Kubernetes Namespaces (logical grouping)
 
-Do not confuse kernel namespaces with Kubernetes **Namespaces**. A Kubernetes Namespace is a logical partition of the cluster: a scope for names (the same Pod name can exist in `dev` and `prod`) and a boundary for RBAC and quotas. Namespaced resources: Pods, Services, Deployments. **Cluster-scoped** resources (not namespaced): Nodes, PersistentVolumes, StorageClasses. Four namespaces always exist: `default`, `kube-system`, `kube-public`, `kube-node-lease`. A **ResourceQuota** caps the total CPU/memory requests and limits in a namespace, enforced synchronously by the API Server admission phase (exceeding it returns 403 Forbidden before the object is stored). A **LimitRange** sets defaults for individual Pods. Namespaces do **not** provide network isolation (use NetworkPolicy) and deleting a Namespace deletes everything inside it.
+Do not confuse kernel namespaces with Kubernetes **Namespaces**. A Kubernetes Namespace is a logical partition of the cluster: a scope for names (the same Pod name can exist in `dev` and `prod`) and a boundary for RBAC and quotas. Namespaced resources: Pods, Services, Deployments. **Cluster-scoped** resources (not namespaced): Nodes, PersistentVolumes, StorageClasses. Four namespaces always exist: `default`, `kube-system`, `kube-public`, `kube-node-lease`. Namespaces do **not** provide network isolation (use NetworkPolicy) and deleting a Namespace deletes everything inside it.
+
+#### ResourceQuota and LimitRange
+
+A **ResourceQuota** caps the *total* CPU/memory, requests, and limits in a namespace, enforced synchronously by the API Server admission phase (exceeding it returns 403 Forbidden before the object is stored). Its `spec.hard` keys constrain namespace-wide sums: `requests.cpu`, `requests.memory`, `limits.cpu`, and `limits.memory`. Two facts are commonly confused:
+
+- A quota caps namespace totals, not individual usage. A single Pod's ceiling is governed by its own `resources.limits`, so a Pod can use more than the namespace's total requests as long as the sum of all Pods stays within the quota.
+- Lowering a quota below current usage does **not** kill existing Pods; it only rejects **new** objects until usage drops back under the limit.
+
+The full admission flow: the ResourceQuota admission controller rejects the object, so it is **never saved to etcd**, and neither the Scheduler nor the kubelet ever see it. That is why a rejected Pod fails instantly with `exceeded quota` instead of staying `Pending`.
+
+A **LimitRange** sets per-Pod constraints. Its `default` and `defaultRequest` fields automatically inject default requests/limits into any Pod created without `resources`, which is important because a quota-active namespace requires every Pod to declare requests.
+
+#### Namespace as the RBAC boundary
+
+Namespaces are the primary boundary for RBAC role binding: a User/ServiceAccount is granted a Role (scoped to one namespace) via a RoleBinding, so a developer holding the `dev` Role can only create or read resources inside `dev`. A ClusterRoleBinding is what you need for cluster-scoped access. This is also why you should protect Namespaces from deletion via RBAC: never grant `delete` on the Namespace resource to teams that only need their own workspace.
+
+All of these compose into the standard multi-tenancy pattern: **one large cluster, namespace-per-customer**, each backed by a ResourceQuota (budget) and strict RBAC (boundary), which is far cheaper than one cluster per customer. Two scaling caveats: Namespaces are just string prefixes in etcd, so 5,000+ of them can slow down API Server list operations; and if a customer requires strict physical isolation, use a separate cluster.
 
 ## 3. Key Commands
 
@@ -105,9 +164,30 @@ kubectl config set-context <name> --namespace=<ns> --cluster=<c> --user=<u>
 # Linux-level inspection (containers)
 cat /proc/self/cgroup
 cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null   # cgroup v1
-docker run -it --memory="512m" --cpus="1" ubuntu:22.04 /bin/bash
+docker run -it --memory="512m" --cpus="1" ubuntu:22.04 /bin/bash    # each flag creates its own cgroup
+ps aux                                   # inside the container: app is PID 1
+ip link                                  # inspect the container's network namespace
+exit
 docker ps -a
 docker inspect <id> | grep -i oom
+
+# Container runtime state (diagnoses OOMKilled, crash loop, stuck in Created)
+kubectl get pod <name> -o jsonpath='{.status.containerStatuses[0].state}'
+```
+
+Setup commands (Docker and kind):
+
+```bash
+# Ubuntu/Debian
+sudo apt-get update && sudo apt-get install -y docker.io
+sudo usermod -aG docker $USER            # log out and back in for group change
+docker --version
+
+# kind (Kubernetes IN Docker) for local cluster
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
+chmod +x ./kind && sudo mv ./kind /usr/local/bin/kind
+kind create cluster --name learning
+kubectl cluster-info --context kind-learning
 ```
 
 ## 4. YAML Patterns
@@ -145,6 +225,45 @@ metadata:
 ```
 
 Field meanings: `kind: Namespace` is cluster-scoped, so there is no namespace field. `metadata.name` is the Namespace's name, which becomes the `metadata.namespace` value that every namespaced object inside it uses. Create it with `kubectl create namespace team-alpha` or `kubectl apply -f namespace.yaml`. Pair it with a ResourceQuota and, when helpful, a LimitRange to control what can be created inside it.
+
+A ResourceQuota:
+
+```yaml
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute-quota
+  namespace: team-alpha
+spec:
+  hard:
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    limits.cpu: "2"
+    limits.memory: 2Gi
+```
+
+Field meanings: `spec.hard` is the total namespace budget. `requests.cpu` caps the sum of all Pod CPU requests in the namespace at 1 core; `requests.memory`, `limits.cpu`, and `limits.memory` do the same for memory requests, CPU limits, and memory limits respectively. `metadata.namespace` scopes the quota to `team-alpha`. When a Pod would push the namespace over these sums, the API Server's admission phase rejects it with 403 Forbidden. Diagnose exhaustion with `kubectl describe quota -n team-alpha` and compare the `Used` and `Hard` columns; a Pod stuck `Pending` with no node resources is a different problem.
+
+A LimitRange:
+
+```yaml
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: team-alpha
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "500m"
+        memory: 512Mi
+      defaultRequest:
+        cpu: "100m"
+        memory: 128Mi
+```
+
+Field meanings: `default` is auto-injected as the `limits` and `defaultRequest` as the `requests` into any Pod/Container created without `resources`. This matters because a quota-active namespace requires every Pod to declare requests: the LimitRange supplies them automatically so developers do not get `exceeded quota` errors for forgetting the block.
 
 ## 5. How It Fits Together
 
@@ -185,8 +304,12 @@ How kubectl talks to the cluster:
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | Pod stuck in `CrashLoopBackOff` | Process exits immediately (missing config, bad start) | `kubectl logs <pod> --previous`; check image and command. |
-| Container `OOMKilled` (exit 137) | Exceeded the memory cgroup limit; OOM Killer fired | Raise `resources.limits.memory` or fix the memory leak; `kubectl describe pod`. |
-| `Error from server (Forbidden): exceeded quota` | Pod requests exceed the Namespace ResourceQuota | `kubectl describe quota -n <ns>`; raise the quota or lower requests. |
+| Container `OOMKilled` (exit 137) | Exceeded the memory cgroup limit; OOM Killer fired | Raise `resources.limits.memory` or fix the memory leak; `kubectl describe pod` or `kubectl get pod <name> -o jsonpath='{.status.containerStatuses[0].state}'`. |
+| Container stuck in `Created` | Runtime registered the container but could not start the process | Inspect the container/runtime state and node events; the process never started. |
+| `Permission denied` on startup | Container runs as root or lacks a required capability | Run as a non-root user; re-add only the needed Linux capabilities. |
+| Cannot see host processes | Inside a PID namespace by design | Use `hostPID: true` in the Pod spec if host visibility is intentional. |
+| `Error from server (Forbidden): exceeded quota` | Pod requests exceed the Namespace ResourceQuota | `kubectl describe quota -n <ns>`; compare `Used` vs `Hard`; raise the quota or lower requests. |
+| Pod stuck in `Pending` | Not schedulable (node resources) or, if rejected, quota | `kubectl describe quota -n <ns>` and compare `Used` vs `Hard`; a quota rejection is a 403 at admission, while a `Pending` Pod usually means no node fits its `requests`. |
 | Pod not shown by `kubectl get pods` | Wrong context or namespace | `kubectl config current-context`; `kubectl get pods -n <ns>`; switch context. |
 | `kubectl` talks to the wrong cluster | kubeconfig merge or current-context is wrong | `kubectl config view`; `kubectl config use-context <name>`. |
 | Namespace deletion hangs | Resources still exist inside it | `kubectl get all -n <ns>`; delete resources first, then the Namespace. |
@@ -204,8 +327,11 @@ How kubectl talks to the cluster:
 - Declarative model: write desired state, apply it, and controllers reconcile reality toward it.
 - kubectl -> API Server -> etcd -> controllers -> scheduler -> kubelet. It is just an HTTP client.
 - kubeconfig holds clusters, users, contexts (cluster + user + namespace), and current-context; `KUBECONFIG` env var overrides the default file.
+- Container lifecycle: Created -> Running -> Paused -> Stopped -> Deleted. Stuck in `Created` = runtime could not start the process; stuck in `OOMKilled` = cgroup memory limit breached.
+- Containers are NOT a hard security boundary: namespaces + cgroups isolate visibility and usage only, and a breakout grants host access. Harden with non-root users, read-only root filesystems, dropped capabilities, and minimal multi-stage images; inject secrets at runtime, never bake them in.
 - Kubernetes Namespaces are logical partitions (name scoping, RBAC, quotas). Nodes, PVs, StorageClasses are cluster-scoped.
-- ResourceQuota = namespace budget, enforced at admission (403). Namespaces do not isolate network. Deleting a Namespace deletes everything in it.
+- ResourceQuota = namespace budget for sums of `requests.*`/`limits.*`, enforced at admission (403, object never hits etcd). Quota caps namespace totals, not one Pod's ceiling; lowering a quota never evicts existing Pods, it only blocks new ones. LimitRange injects `default`/`defaultRequest` automatically.
+- Namespaces are the primary RBAC boundary (Role + RoleBinding per namespace); protect Namespaces from deletion via RBAC; namespace-per-customer + quota + RBAC is the multi-tenancy pattern on one big cluster.
 - requests protect you; limits protect your neighbors. Set both, pin image tags, and verify your context before destructive commands.
 
 ## Related Lessons

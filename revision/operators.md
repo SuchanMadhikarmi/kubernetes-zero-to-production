@@ -20,7 +20,9 @@ Three nested ideas to remember as a chain:
 - **CR** = a sentence that uses the word; one instance such as "my CronTab runs at 5 AM", stored in etcd.
 - **Operator** = the worker who reads every new sentence and builds the Pods, PVCs, and Services that make it true.
 
-So an Operator is really `CRD + controller + domain knowledge`. The controller part is not new machinery: it is the same informer/workqueue/reconcile loop the built-in Deployment controller uses. The Operator is simply a running Pod that watches a custom kind and reacts.
+So an Operator is really `CRD + controller + domain knowledge`. The controller part is not a brand-new mechanism: it is the same informer/workqueue/reconcile loop the built-in Deployment controller uses, driven by the `client-go` library that watches the API Server. The Operator is simply a running Pod that watches a custom kind and reacts.
+
+That is why Kubernetes is often described as a platform for platforms. Rather than special-casing every database or message queue inside the core, Kubernetes exposes one generic extension mechanism (CRDs + controllers) and lets each application plug in its own domain knowledge on top, using the same admission, validation, storage, and reconciliation lifecycle as built-in objects. The core stays small and stable while the ecosystem grows without bound.
 
 ## 2. Core Concepts
 
@@ -85,6 +87,27 @@ Stateful Operators (etcd, Redis, PostgreSQL) follow a standard shape. Where a De
 
 Day-1 provisioning (create the StatefulSets and PVCs) is the easy part; Day-2 operations (keep healthy, upgrade, recover) are where the operator earns its keep.
 
+### Performance: CRs live in etcd
+
+CRs are stored in etcd exactly like built-in objects. Heavy or high-cardinality CRs (thousands of instances, huge specs, aggressive status updates) bloat etcd and slow the API Server, because every watch and reconciliation traverses the stored objects. Keep CR specifications small, throttle how often the controller updates `status`, and never treat a CR as a general-purpose datastore for large payloads.
+
+### Real-world operators
+
+Do not write an operator from scratch for a well-trodden workload; reuse battle-tested projects:
+
+| Operator | Manages | Example CR |
+|----------|---------|------------|
+| CrunchyData PGO | PostgreSQL | `PostgresCluster` |
+| Strimzi | Apache Kafka | `Kafka`, `KafkaTopic` |
+| Prometheus Operator | Prometheus / Alertmanager | `Prometheus`, `ServiceMonitor` |
+| cert-manager | TLS certificates | `Certificate`, `Issuer` |
+
+cert-manager is the cleanest live example of the whole pattern in action: install it and you can `kubectl get crd | grep cert-manager`, then create a `Certificate` CR that references an `Issuer`. The cert-manager controller watches the `Certificate`, issues the certificate, writes the TLS Secret, and renews it automatically before expiry. One small CR replaces a manual `openssl` and cron renewal strategy.
+
+### Control plane vs data plane
+
+For a stateful application, the Operator acts as the application's control plane and the StatefulSets and Pods it creates are the application's data plane. The Operator decides topology, failover, and upgrades (control plane); the actual workload serves traffic (data plane). This is why deleting or damaging the Operator does not immediately kill the app, but it does freeze lifecycle operations.
+
 ## 3. Key Commands
 
 ```bash
@@ -99,6 +122,14 @@ kubectl get crontab my-cron -yaml                # view spec + stored metadata
 kubectl describe crontab my-cron                 # read controller-reported status
 kubectl delete crontab my-cron                   # delete (honored by finalizers)
 kubectl logs -n <ns> <operator-pod>               # diagnose an operator failure
+# Redis Operator install (OT Container Kit)
+helm repo add ot-helm https://ot-container-kit.github.io/helm-charts/
+helm repo update
+helm install redis-operator ot-helm/redis-operator --namespace redis-operator-system --create-namespace
+# Manage the managed workload through its CR, not raw resources
+kubectl get redis my-redis -o yaml
+kubectl patch redis my-redis --type='json' -p='[{"op": "replace", "path": "/spec/redis/replicas", "value": 1}]'
+kubectl delete redis my-redis                     # tells the operator to tear everything down
 ```
 
 ## 4. YAML Patterns (a CRD and a sample CR) with explanation
@@ -153,6 +184,35 @@ spec:
 
 `apiVersion` and `kind` bind the CR to the CRD, and `spec` is validated against `openAPIV3Schema`. In a real system the Operator watches this object and then builds the Pods, Services, and PVCs it needs.
 
+A production operator CR looks the same: the CR is the application intent, and the operator maps it onto real resources. The Redis Operator (OT Container Kit, installed via the `ot-helm` repo) is a complete example:
+
+```yaml
+apiVersion: redis.opstreelabs.in/v1beta2
+kind: Redis
+metadata:
+  name: my-redis
+spec:
+  redis:
+    replicas: 3
+    image: redis:7.0-alpine
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+  kubernetesConfig:
+    imagePullPolicy: IfNotPresent
+    updateStrategy:
+      type: RollingUpdate
+```
+
+- `apiVersion: redis.opstreelabs.in/v1beta2` is the group/version the operator registered in its CRD; this ties the CR to that Redis operator and no other.
+- `spec.redis` is the application block: `replicas` (how many Redis nodes), `image` (which Redis version), and `resources` (CPU/memory requests and limits applied to the resulting Pods).
+- `kubernetesConfig` is the operator-side policy: `imagePullPolicy` (for example `IfNotPresent`) and `updateStrategy` (for example rolling updates) control how the operator manages the workload.
+- To scale, edit the CR (for example `kubectl patch redis my-redis` changing `spec.redis.replicas`); the operator reconciles the StatefulSet. If the operator Pod is down while you patch, the API accepts the change but nothing moves until the operator returns.
+
 ## 5. How It Fits Together (CR created -> API -> controller reconcile -> status)
 
 ```text
@@ -186,9 +246,14 @@ Flow summary: the CR is the wish (Desired State), the Operator is the worker (Re
 | Operator for a stateless web app | One Deployment + Helm chart | Reserve operators for day-2 stateful workloads |
 | Operator RBAC too broad | A compromised operator is a sensitive new class ClusterRole | Least-privilege namespaced Role and dedicated ServiceAccount |
 | Operator Pod crashes unnoticed | Workload keeps running but scaling/backup/failover freeze | Monitor operator Pods and CR status as first-class |
+| Operator Pod down while you patch the CR | API accepts the change but the workload stays frozen until the operator returns | Restore/scale the operator first, then verify the reconcile |
 | Operator never requeue | Event fires but nothing converges; status is stale | Reconcile should return requeue; also watch the resources it generates |
 
 ## 7. Quick Troubleshooting
+
+**Is the app down because the operator Pod is down?**
+
+No. The operator is the control plane for the app; the workload is the data plane. When the operator Pod dies the workload keeps serving, but lifecycle operations (scaling, backup, failover, upgrades) freeze because no one reconciles the CR anymore. Scale the operator back up; the next reconcile picks up any pending CR changes.
 
 **Symptom: `no matches for kind ...` when applying a CR.**
 
@@ -222,7 +287,11 @@ The `status` subresource is not declared on the CRD, or the Operator never write
 - CRD = dictionary definition (schema + scope) teaching the API Server a new kind; CR = an instance stored in etcd.
 - Operator = `CRD + controller + knowledge`; it watches a kind and runs the same informer/workqueue/reconcile loop used by built-in controllers.
 - The reconcile loop compares Desired (CR spec) with actual (Pods/Services) and always converges, retrying with backoff.
+- Kubernetes is a platform for platforms; real-world operators: CrunchyData PGO, Strimzi, Prometheus Operator, cert-manager.
+- CRs live in etcd; heavy or high-cardinality CRs bloat etcd and slow the API Server.
+- The Operator is the app's control plane; the workload it creates is the data plane. If the operator dies, the app keeps serving but lifecycle work freezes.
 - `spec` is the user's wish; `status` is observed reality, split by the `status` subresource.
+- With a Redis-type operator you operate the CR (`kubectl patch redis`) and the operator reconciles the underlying StatefulSet; a dead operator ignores CR changes.
 - Finalizers make CR deletion controlled: an object stays `Terminating` until cleanup finishes.
 - Operator is used because Helm renders once; an Operator continuously drives day-2 operations: scaling, failover, backup, upgrade.
 

@@ -41,6 +41,8 @@ Authentication always happens first; if it fails you get **401 Unauthorized** (b
 
 A **RoleBinding** can also reference a **ClusterRole** -- this is the common pattern for "share one rulebook, bind it into many namespaces."
 
+Bindings take effect immediately: deleting a RoleBinding (or ClusterRoleBinding) instantly revokes the permissions for every Pod using that ServiceAccount, with no restart or Pod recreation needed for the loss of authorization to apply.
+
 **Rules fields:**
 
 | Field | Meaning | Example |
@@ -51,12 +53,15 @@ A **RoleBinding** can also reference a **ClusterRole** -- this is the common pat
 
 `get`/`list`/`watch` are read operations; `create`/`update`/`patch`/`delete` are write operations. Use `["*"]` for "all" only where truly needed.
 
+RBAC is evaluated synchronously on every API request, but the API server caches the ruleset in memory, so the performance impact is negligible.
+
 ### ServiceAccounts
 
 - Every namespace has a `default` ServiceAccount. If you do not set `serviceAccountName`, the Pod gets `default`.
 - The kubelet mounts the SA token at `/var/run/secrets/kubernetes.io/serviceaccount/token` along with `ca.crt` and `namespace`.
 - The app reads the token and sends it as `Authorization: Bearer <token>` to the API server.
-- Modern Kubernetes (1.24+) uses **bound** Service Account tokens that are time-limited and rotated, not eternal tokens.
+- Modern Kubernetes (1.24+) uses **bound** Service Account tokens: time-limited, tied to the Pod lifecycle, and automatically rotated by the kubelet. A typical bound token has a lifetime of about 1 hour, so a leaked token is automatically invalidated -- unlike the non-expiring legacy tokens that stayed valid forever once minted.
+- Do not assume the `default` SA is inert: depending on cluster configuration it can carry broad permissions. Treat any Pod that relies on it as an elevated blast radius and pin an explicit, least-privilege SA instead.
 - Use `automountServiceAccountToken: false` (or `automountServiceAccountToken: false` on the SA) when a Pod never talks to the API; this removes the mounted credential entirely and reduces blast radius.
 
 ### Pod Security Standards (PSA)
@@ -70,6 +75,8 @@ The API server can enforce a baseline via three levels applied as namespace labe
 | restricted | Hardened | forces non-root, dropped capabilities, seccomp, etc. |
 
 Applied with labels like `pod-security.kubernetes.io/enforce=restricted`.
+
+Host-coupled privileged monitoring agents (e.g. Node Exporter) are the exception: they are isolated in the `kube-system` namespace, get a dedicated, restricted ServiceAccount, and never run inside tenant namespaces.
 
 ### securityContext (Pod vs Container)
 
@@ -88,6 +95,8 @@ Key fields:
 | `capabilities.drop: [ALL]` / `add` | Strips/adds Linux capability bits (e.g. `NET_BIND_SERVICE`) |
 | `seccompProfile: {type: RuntimeDefault}` | Restricts syscalls to a sane default |
 | `privileged: false` | Default; denies access to host devices and kernel features |
+
+**Enforcement chain:** `securityContext` moves down the chain as Pod spec -> kubelet -> CRI (container runtime) -> OCI runtime -> Linux kernel. The kubelet hands the settings to the runtime via the CRI; the runtime translates them into an OCI spec the kernel enforces (UID, capabilities, mount flags, seccomp). Before starting, the kubelet also inspects the image's default user and refuses to start when `runAsNonRoot: true` conflicts with an image that defaults to root (surfaces as `CreateContainerConfigError`).
 
 ### Image security and Secrets
 
@@ -122,6 +131,9 @@ kubectl describe pod <name>
 
 # Verify the image's default user
 docker inspect <image> --format '{{.Config.User}}'
+
+# Generate a strict Role from the API audit log (audit2rbac)
+audit2rbac -f audit.log --serviceaccount <ns>/<sa-name>
 ```
 
 ---
@@ -229,7 +241,7 @@ spec:
   - `allowPrivilegeEscalation: false`: blocks sudo / setuid privilege gain.
   - `readOnlyRootFilesystem: true`: mounts `/` read-only; writes go to mounted volumes (e.g. `emptyDir` at `/tmp`).
   - `capabilities.drop: [ALL]` then `add: [NET_BIND_SERVICE]`: strip everything, re-add only what the app needs (here: binding to port 80).
-- Nginx runs as non-root on port 8080, or keeps `NET_BIND_SERVICE` to bind low ports.
+- Preferred non-root pattern for port 80: the app listens on 8080 inside the container and an Ingress / Service translates external `80 -> 8080`, so `NET_BIND_SERVICE` is never needed. Keep `add: [NET_BIND_SERVICE]` only when the container must bind a low port itself.
 
 
 ## 5. How It All Fits Together
@@ -252,6 +264,14 @@ spec:
 4. Set `serviceAccountName` in the Pod spec so it uses the restricted identity.
 5. Add a strict container `securityContext`: `runAsNonRoot: true`, `runAsUser: 1000`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`.
 6. Verify with `kubectl auth can-i` and by drilling the 403 on other namespaces/resources.
+
+**audit2rbac workflow (derive a strict Role from real usage instead of guessing):**
+
+1. Temporarily deploy the app with a permissive role (even `cluster-admin`) and make sure API audit logging is enabled on the API server.
+2. Run a realistic workload so the app records every verb/resource pair it actually uses.
+3. Inspect the audit log for the app's requests: identity, verb, resource, namespace.
+4. Feed those records to `audit2rbac`, which generates the minimal Role/ClusterRole (and a binding) covering exactly the observed calls.
+5. Bind the generated Role, redeploy, and confirm the app still works; keep it as the new least-privilege baseline.
 
 ---
 
