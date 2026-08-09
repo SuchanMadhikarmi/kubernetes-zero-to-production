@@ -123,6 +123,62 @@ A: Probably not. A Deployment plus Helm covers stateless workloads; writing a CR
 
 A: Verify the Certificate CRD is installed (`kubectl get crd | grep cert-manager`), the `Certificate` CR matches the CRD's group/version/kind, and the cert-manager controller Pod is Running. Then check its status conditions (`kubectl describe certificate`) to see DNS validation issues or an incorrect Issuer reference.
 
+**Q: Your Operator has two replicas for high availability, but the same CR's `status` flaps, events flood, and you see `Operation cannot be fulfilled on ...: the object has been modified` conflicts. What is the cause?**
+
+A: The controller was not started with leader election, so both replicas act as leaders and race to update the same CR. Two replicas updating the same object produce conflicting writes, and each successful reconcile triggers another watch event, causing the event storm. Fix it by enabling leader election, for example `--leader-elect` in Kubebuilder/controller-runtime controllers, so exactly one replica reconciles. Confirm the holder with `kubectl get lease -n <namespace>` and check the followers' logs for a message such as `not holding the leader lease yet` or `attempting to acquire leader lease`.
+
+**Q: You changed the CR `spec`, the Operator worked, but `status.observedGeneration` still shows the previous value and the dashboard says it is not yet applied. Why?**
+
+A: Kubernetes bumps `metadata.generation` on every `spec` change, and well-written controllers mirror that value in `status.observedGeneration` so that clients and dashboards can tell the status refers to the latest desired spec. If it is stuck, the controller finished reconciling but failed to persist the status (for example, it returned before writing status, or a later watch read stale data from the informer cache). The fix is to write the status subresource after the reconcile succeeds and stamp the current generation there:
+
+```yaml
+status:
+  observedGeneration: 3
+  observedVersion: "13.1"
+  conditions:
+  - type: Ready
+    status: "True"
+```
+
+Consumers treat `status` as current only when `observedGeneration == metadata.generation`, so keeping the two in sync is a key correctness contract for any CRD design.
+
+## Hot Topics / Listening for Senior roles
+
+**Q: How do client-go and the controller-runtime `Manager` differ, and can you build an Operator without Kubebuilder or the Operator SDK?**
+
+A: client-go gives the raw building blocks: the typed and REST clients, cache-backed informers, and the workqueue. controller-runtime wraps this in a `Manager` type that composes the cached client, watch registration, the reconcile loop (a `Reconcile(ctx, Request)` function), owner reference garbage collection, leader election, health and ready endpoints, metrics, and webhook server registration. Kubebuilder and the Operator SDK are scaffolding generators, not dependencies: you can hand-write the same code, building the Manager, registering the reconciler, and writing your own RBAC manifests. Doing so is a good way to prove you understand the machinery instead of relying on generated code.
+
+**Q: How does controller leader election use Leases to run an Operator in high availability?**
+
+A: Each leader-candidate replica races to acquire a `Lease` object (`coordination.k8s.io/v1`) in the operator namespace. The winner stores its identity in `holderIdentity` and renews the lease before `leaseDurationSeconds` expires; losing replicas stay idle in the cache and only reconcile after the lease expires (for example, the leader crashes) and one of them acquires it. This is the same mechanism kube-controller-manager uses with `--leader-elect`. Verify the current holder with `kubectl get lease -n <namespace>`; followers log messages such as `not holding the leader lease` or `attempting to acquire leader lease`. HA operators must have exactly one active controller, so without leader election the replicas fight over the same CRs and generate conflict errors.
+
+**Q: Why does a controller need rate-limited workqueues and informer indexers?**
+
+A: The workqueue decouples watching from reconciling and adds a delay between retries so a broken resource cannot hot-loop the API Server. The default `DefaultControllerRateLimiter` combines an exponential failure limiter (base delay that grows to a cap, for example 5 ms to 1000 s) with a token bucket that limits overall to a given rate per second. Indexers build secondary lookups over the informer cache inside the Manager, so the reconciler can look up objects by namespace, label, or owner reference instead of relisting and filtering everything on every loop. Both are what keep a single faulty CR from saturating the API Server, the informer cache, and resource counters.
+
+**Q: How do `x-kubernetes-validations` CEL expressions compare with validating webhooks, and when do you need a conversion webhook?**
+
+A: CEL expressions live in the CRD OpenAPI schema and are evaluated by the API Server at admission with no extra request - they were introduced in Kubernetes 1.23 and reached GA in 1.25, and they are the recommended way to express self-contained rules such as `self.minReplicas <= self.maxReplicas`. They cannot read other objects or external state, so cross-resource logic needs a validating webhook and a `ValidatingWebhookConfiguration`. A conversion webhook is a different concern: it is required when you serve multiple CRD versions and the storage version is not the one clients read and write, using a hub-and-spoke model (for example, `v1` as hub, `v1beta1` as spoke). Validation and conversion are separate admission steps, and interview answers often conflate them.
+
+**Q: How do you design mutating versus validating admission webhooks, and what is the CSR pattern?**
+
+A: A `MutatingWebhookConfiguration` runs first and changes the object being requested (defaults, labels, sidecar injection), while a `ValidatingWebhookConfiguration` runs afterward and rejects invalid objects; both receive an `AdmissionReview` with the new and old object. Mutating webhooks must be idempotent (re-invoking them on `dry-run` requests or on the same object must not change its output again). The CertificateSigningRequest (CSR) pattern is the standard way to bootstrap and rotate certificates in the cluster: an agent generates a private key, submits the public key as a CSR, an approver approves it, and the signing controller puts the signed `PEM` into `status.certificate`; vendors such as cert-manager use this for webhook serving certificates.
+
+The maturity model helps assess whether an operator design is senior-grade: OperatorHub's model ranks from Basic Install up to Autopilot. Use reference operators to benchmark your design - cert-manager for webhook and CSR hygiene, Strimzi for multi-version CRD design and leader election at scale, and Crunchy PGO for stateful status conditions and finalizer discipline. A candidate operator that does not handle seamless upgrades and full lifecycle is not production-ready.
+
+## Commands and Quick Reference
+
+| Command | What it does |
+|---------|--------------|
+| `kubectl get crd` | List installed CRDs with their group, scope, and kind |
+| `kubectl describe crd <name>` | Show the CRD group, scope, versions, short names, and OpenAPI schema |
+| `kubectl get <plural-resource>` | List Custom Resource instances, for example `kubectl get crontabs` |
+| `kubectl get apiservices` | Verify the aggregated API service behind a CRD is in `Available` state |
+| `kubectl get events --field-selector involvedObject.kind=<Kind>` | Filter events by the involved object's kind to trace CR activity |
+| `kubectl proxy -v=9` | Run a local API proxy with verbose logging to trace the admission and webhook traffic |
+| `kubectl apply --server-side` | Server-side apply for Custom Resources, records field ownership and reduces conflicts |
+| `kubectl explain <resource>` | Print the field-by-field OpenAPI documentation for a CRD kind |
+
 ## Related
 
 - [Revision - Operators](../revision/operators.md)

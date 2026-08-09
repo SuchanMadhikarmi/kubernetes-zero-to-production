@@ -12,11 +12,14 @@ A dedicated interview preparation section. Questions are mapped to modules so ca
 - Every file groups questions by difficulty: beginner, intermediate, advanced
 - Each question includes a model answer or a pointer to the lesson that covers it
 - Scenario questions are separated from direct questions
+- Most files include an `Advanced` section for senior/expert topics, a `Gotchas` section for common traps and misconceptions, and a `Commands and Quick Reference` table
+- `True/False` or `Trick` sections are present in several guides for rapid-fire review
+- Capstone covers certification strategy, exam tips, STAR behavioral prep, and portfolio guidance
 - Content is updated as the curriculum evolves
 
 ## Index
 
-All interview guides are complete. Each file groups questions by difficulty (beginner, intermediate, advanced) with scenario questions and model answers.
+All interview guides are complete. Each file groups questions by difficulty (beginner, intermediate, advanced) with scenario questions, model answers, gotchas, and command references.
 
 | File | Topic |
 |------|-------|
