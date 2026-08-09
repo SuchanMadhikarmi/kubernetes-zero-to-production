@@ -16,6 +16,7 @@ tags: [kubernetes, observability, probes, liveness, readiness, startup, health-c
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -515,6 +516,12 @@ Key facts:
 - [Kubernetes Documentation: Configure Liveness, Readiness and Startup Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
 - [Kubernetes Documentation: Probe Handlers](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#probe-v1-core)
 - [Kubernetes Documentation: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`08-observability-prometheus-loki-probes.txt`](../../diagrams/08-observability-prometheus-loki-probes.txt)  — 08 Observability Prometheus Loki Probes
 
 ## Related Lessons
 

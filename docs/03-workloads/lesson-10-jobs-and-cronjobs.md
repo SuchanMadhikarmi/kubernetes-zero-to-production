@@ -16,6 +16,7 @@ tags: [kubernetes, jobs, cronjobs, batch-processing, backoff-limit, completions,
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -617,6 +618,12 @@ Key facts:
 - [Kubernetes Documentation: CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
 - [Kubernetes Documentation: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 - [Linux man page: exit(2)](https://man7.org/linux/man-pages/man2/exit.2.html)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt)  — 03 Workloads Pod Lifecycle
 
 ## Related Lessons
 

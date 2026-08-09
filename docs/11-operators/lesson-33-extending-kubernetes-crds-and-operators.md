@@ -16,6 +16,7 @@ tags: [kubernetes, crd, custom-resource, operator, controller, reconciliation, e
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -552,6 +553,12 @@ Key facts:
 - [Kubernetes Documentation: Custom Resource Definitions](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/)
 - [Kubernetes Documentation: Operator Pattern](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/)
 - [OperatorHub](https://operatorhub.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`11-operator-reconciliation.txt`](../../diagrams/11-operator-reconciliation.txt)  — 11 Operator Reconciliation
 
 ## Related Lessons
 

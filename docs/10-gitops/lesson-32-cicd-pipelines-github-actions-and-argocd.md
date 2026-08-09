@@ -16,6 +16,7 @@ tags: [kubernetes, gitops, ci, cd, github-actions, argocd, docker, helm, automat
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -519,6 +520,12 @@ argocd app create my-app --repo https://github.com/USER/config.git --path helm -
 - [ArgoCD Documentation](https://argo-cd.readthedocs.io/)
 - [GitOps Principles](https://www.gitops.tech/)
 - [docker/build-push-action](https://github.com/docker/build-push-action)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`gitops-argocd.txt`](../../diagrams/gitops-argocd.txt)  — Gitops Argocd
 
 ## Related Lessons
 

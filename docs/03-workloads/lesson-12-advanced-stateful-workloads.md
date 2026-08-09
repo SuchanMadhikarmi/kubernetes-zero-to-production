@@ -16,6 +16,7 @@ tags: [kubernetes, statefulsets, postgres, rabbitmq, helm, bitnami, operator, pv
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -511,6 +512,12 @@ Key facts:
 - [CloudNativePG Documentation](https://cloudnative-pg.io/documentation/)
 - [Kubernetes Documentation: StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)
 - [Kubernetes Documentation: Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt) — 03 Workloads Pod Lifecycle
 
 ## Related Lessons
 

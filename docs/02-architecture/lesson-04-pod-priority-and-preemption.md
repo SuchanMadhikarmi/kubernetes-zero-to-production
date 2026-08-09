@@ -16,6 +16,7 @@ tags: [kubernetes, scheduling, priority, preemption, priorityclass, victim, grac
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -559,6 +560,12 @@ Key facts:
 - [Kubernetes Documentation: Pod Priority and Preemption](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/)
 - [Kubernetes Documentation: PriorityClass](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#priorityclass-v1-scheduling-k8s-io)
 - [Kubernetes Documentation: Pod Disruption Budgets](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`02-scheduling-and-affinity.txt`](../../diagrams/02-scheduling-and-affinity.txt)  — 02 Scheduling And Affinity
 
 ## Related Lessons
 

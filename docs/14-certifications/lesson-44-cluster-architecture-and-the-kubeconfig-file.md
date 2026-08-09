@@ -16,6 +16,7 @@ tags: [kubernetes, cka, kubeadm, kubelet, containerd, kubeconfig, context, stati
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -491,6 +492,12 @@ kind get kubeconfig --name prod-mindset > ~/.kube/config
 - [Kubernetes: Bootstrapping Clusters with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/)
 - [Kubernetes: Authenticating](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)
 - [kubectl cheat sheet](https://kubernetes.io/docs/reference/kubectl/cheatsheet/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`14-cka-workflow.txt`](../../diagrams/14-cka-workflow.txt)  — 14 Cka Workflow
 
 ## Related Lessons
 

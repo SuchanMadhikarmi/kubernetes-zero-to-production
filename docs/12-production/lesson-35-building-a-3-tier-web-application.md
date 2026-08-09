@@ -16,6 +16,7 @@ tags: [kubernetes, production, 3-tier, architecture, services, coreDNS, configma
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -664,6 +665,12 @@ Key facts:
 - [Kubernetes Documentation: Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes Documentation: DNS](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [CoreDNS Documentation](https://coredns.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

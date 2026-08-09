@@ -16,6 +16,7 @@ tags: [kubernetes, workloads, deployments, rolling-updates, rollbacks, maxsurge,
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -559,6 +560,13 @@ Key facts:
 - [Kubernetes Documentation: Deployment Strategy](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment)
 - [Kubernetes Documentation: Rolling Update](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)
 - [Kubernetes Documentation: Rollback](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rollback)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt)  — 03 Workloads Pod Lifecycle
+- [`deployment-rollout.txt`](../../diagrams/deployment-rollout.txt)  — Deployment Rollout
 
 ## Related Lessons
 

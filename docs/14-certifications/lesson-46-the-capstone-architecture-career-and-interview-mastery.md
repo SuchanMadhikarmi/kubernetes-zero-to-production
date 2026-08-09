@@ -16,6 +16,7 @@ tags: [capstone, architecture, career, interview, platform-engineer, sre, gitops
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Deep Explanation](#deep-explanation)
 - [Terminology](#terminology)
 - [How It Works Internally (The Interview Mindset)](#how-it-works-internally-the-interview-mindset)
@@ -510,6 +511,12 @@ Project: The Portfolio Repository.
 - [Argo Rollouts Documentation](https://argoproj.github.io/argo-rollouts/)
 - [The Kubernetes Book](https://www.amazon.com/Kubernetes-Book-Nigel-Poulton-books/dp/1538987359/)
 - [Site Reliability Engineering (Google)](https://sre.google/sre-book/table-of-contents/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`14-cka-workflow.txt`](../../diagrams/14-cka-workflow.txt)  — 14 Cka Workflow
 
 ## Related Lessons
 

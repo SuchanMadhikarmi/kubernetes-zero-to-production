@@ -16,6 +16,7 @@ tags: [kubernetes, helm, packaging, charts, templates, values, rollbacks, packag
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -566,6 +567,12 @@ Key facts:
 - [Helm Charts Repository](https://artifacthub.io/)
 - [Kubernetes Documentation: Helm](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
 - [Kustomize vs Helm](https://www.google.com/search?q=kustomize+vs+helm)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`09-helm-release.txt`](../../diagrams/09-helm-release.txt)  — 09 Helm Release
 
 ## Related Lessons
 

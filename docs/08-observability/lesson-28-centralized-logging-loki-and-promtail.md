@@ -16,6 +16,7 @@ tags: [kubernetes, loki, promtail, logql, logging, grafana, observability, daemo
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -536,6 +537,12 @@ kubectl port-forward svc/my-grafana 3000:80 -n loki
 - [Loki Documentation](https://grafana.com/oss/loki/)
 - [LogQL Syntax (Loki query language)](https://grafana.com/docs/loki/latest/logql/)
 - [Promtail (Grafana docs)](https://grafana.com/docs/loki/latest/send-data/promtail/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`08-observability-prometheus-loki-probes.txt`](../../diagrams/08-observability-prometheus-loki-probes.txt)  — 08 Observability Prometheus Loki Probes
 
 ## Related Lessons
 

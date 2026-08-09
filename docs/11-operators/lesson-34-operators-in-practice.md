@@ -16,6 +16,7 @@ tags: [kubernetes, operator, crd, custom-resource, reconciliation-loop, stateful
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -564,6 +565,12 @@ Key facts:
 - [Operator SDK Documentation](https://sdk.operatorframework.io/)
 - [OperatorHub](https://operatorhub.io/)
 - [OT Container Kit Redis Operator](https://github.com/OTContainerKit/redis-operator)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`11-operator-reconciliation.txt`](../../diagrams/11-operator-reconciliation.txt)  — 11 Operator Reconciliation
 
 ## Related Lessons
 

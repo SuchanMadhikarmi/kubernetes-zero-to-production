@@ -16,6 +16,7 @@ tags: [kubernetes, cordon, drain, uncordon, eviction, pdb, node-maintenance, pro
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -533,6 +534,12 @@ Key facts:
 - [Kubernetes Documentation: PodDisruptionBudgets](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)
 - [Kubernetes Documentation: Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 - [Kubernetes Documentation: Node Conformance and Maintenance](https://kubernetes.io/docs/tasks/administer-cluster/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

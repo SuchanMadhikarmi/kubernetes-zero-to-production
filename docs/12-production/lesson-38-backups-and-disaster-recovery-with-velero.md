@@ -16,6 +16,7 @@ tags: [kubernetes, velero, backup, restore, disaster-recovery, pv, restic, s3, p
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -542,6 +543,12 @@ Key facts:
 - [Velero GitHub Repository](https://github.com/vmware-tanzu/velero)
 - [AWS EBS CSI Driver Snapshots](https://docs.aws.amazon.com/eks/latest/userguide/ebs-csi.html)
 - [Kubernetes Documentation: Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

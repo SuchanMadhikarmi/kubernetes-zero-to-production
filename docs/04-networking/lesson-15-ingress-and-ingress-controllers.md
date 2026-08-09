@@ -16,6 +16,7 @@ tags: [kubernetes, ingress, ingress-controller, nginx, layer7, http, tls, routin
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -707,6 +708,13 @@ Key facts:
 - [NGINX Ingress Controller Documentation](https://kubernetes.github.io/ingress-nginx/)
 - [Kubernetes Documentation: IngressClass](https://kubernetes.io/docs/concepts/services-networking/ingressclass/)
 - [Kubernetes Documentation: TLS Management](https://kubernetes.io/docs/concepts/services-networking/ingress/#tls)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-networking-cni-service-ingress.txt`](../../diagrams/04-networking-cni-service-ingress.txt)  — 04 Networking Cni Service Ingress
+- [`service-and-ingress.txt`](../../diagrams/service-and-ingress.txt)  — Service And Ingress
 
 ## Related Lessons
 

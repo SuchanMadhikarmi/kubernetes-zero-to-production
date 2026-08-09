@@ -16,6 +16,7 @@ tags: [kubernetes, service-mesh, istio, linkerd, envoy, sidecar, mtls, virtualse
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -515,6 +516,12 @@ Key facts:
 - [Linkerd Documentation](https://linkerd.io/2.15/overview/)
 - [Envoy Proxy Documentation](https://www.envoyproxy.io/docs)
 - [Istio BookInfo Sample](https://istio.io/latest/docs/examples/bookinfo/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-networking-cni-service-ingress.txt`](../../diagrams/04-networking-cni-service-ingress.txt)  — 04 Networking Cni Service Ingress
 
 ## Related Lessons
 

@@ -16,6 +16,7 @@ tags: [kubernetes, networking, cni, kube-proxy, iptables, dnat, ipam, ipvs, ebpf
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -499,6 +500,13 @@ Key facts:
 - [Cilium Documentation: eBPF vs iptables](https://docs.cilium.io/en/stable/network/ebpf/)
 - [Kubernetes Documentation: kube-proxy](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/)
 - [Linux iptables documentation](https://www.netfilter.org/documentation.html)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-networking-cni-service-ingress.txt`](../../diagrams/04-networking-cni-service-ingress.txt)  — 04 Networking Cni Service Ingress
+- [`request-flow.txt`](../../diagrams/request-flow.txt)  — Request Flow
 
 ## Related Lessons
 

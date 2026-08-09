@@ -16,6 +16,7 @@ tags: [kubernetes, cka, certification, kubectl, aliases, vim, dry-run, exam, imp
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -466,6 +467,12 @@ k create rolebinding NAME --role=ROLE --serviceaccount=NS:SA
 - [CKA Exam Curriculum](https://github.com/cncf/curriculum)
 - [Kubernetes Documentation: Managing Kubernetes Objects](https://kubernetes.io/docs/concepts/overview/working-with-objects/)
 - [Kubernetes Documentation: kubectl reference](https://kubernetes.io/docs/reference/kubectl/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`14-cka-workflow.txt`](../../diagrams/14-cka-workflow.txt)  — 14 Cka Workflow
 
 ## Related Lessons
 

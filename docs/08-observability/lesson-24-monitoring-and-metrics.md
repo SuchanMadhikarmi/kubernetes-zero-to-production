@@ -16,6 +16,7 @@ tags: [kubernetes, observability, metrics, metrics-server, kubectl-top, hpa, mon
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -499,6 +500,12 @@ Key facts:
 - [Metrics Server GitHub](https://github.com/kubernetes-sigs/metrics-server)
 - [Kubernetes Documentation: HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
 - [Kubernetes Documentation: API Aggregation](https://kubernetes.io/docs/concepts/extend-kubernetes/api-aggregation/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`08-observability-prometheus-loki-probes.txt`](../../diagrams/08-observability-prometheus-loki-probes.txt)  — 08 Observability Prometheus Loki Probes
 
 ## Related Lessons
 

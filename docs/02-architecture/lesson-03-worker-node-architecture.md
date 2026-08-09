@@ -16,6 +16,7 @@ tags: [kubernetes, scheduling, kube-scheduler, node-selector, taints, toleration
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -639,6 +640,13 @@ Key facts:
 - [Kubernetes Documentation: Node Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#node-affinity)
 - [Kubernetes Documentation: kube-scheduler](https://kubernetes.io/docs/reference/scheduling/kube-scheduler/)
 - [Kubernetes Documentation: Descheduler](https://github.com/kubernetes-sigs/descheduler)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`02-architecture-control-plane-worker.txt`](../../diagrams/02-architecture-control-plane-worker.txt)  — 02 Architecture Control Plane Worker
+- [`control-plane-architecture.txt`](../../diagrams/control-plane-architecture.txt)  — Control Plane Architecture
 
 ## Related Lessons
 

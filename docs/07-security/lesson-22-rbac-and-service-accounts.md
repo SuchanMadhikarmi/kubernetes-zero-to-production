@@ -16,6 +16,7 @@ tags: [kubernetes, rbac, service-accounts, authentication, authorization, roles,
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -579,6 +580,13 @@ Key facts:
 - [Kubernetes Documentation: Service Accounts](https://kubernetes.io/docs/concepts/security/service-accounts/)
 - [Kubernetes Documentation: Bound Service Account Tokens](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#bound-service-account-token-volume)
 - [Kubernetes Documentation: Auth to API Server](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`07-rbac-flow.txt`](../../diagrams/07-rbac-flow.txt)  — 07 Rbac Flow
+- [`07-security-rbac-sa-podsecurity.txt`](../../diagrams/07-security-rbac-sa-podsecurity.txt)  — 07 Security Rbac Sa Podsecurity
 
 ## Related Lessons
 

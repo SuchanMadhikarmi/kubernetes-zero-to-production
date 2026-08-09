@@ -16,6 +16,7 @@ tags: [kubernetes, fundamentals, namespaces, contexts, resourcequotas, limitrang
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -508,6 +509,12 @@ Key facts:
 - [Kubernetes Documentation: Resource Quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/)
 - [Kubernetes Documentation: LimitRange](https://kubernetes.io/docs/concepts/policy/limit-range/)
 - [Kubernetes Documentation: Configure Access to Multiple Clusters](https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`01-fundamentals-container-anatomy.txt`](../../diagrams/01-fundamentals-container-anatomy.txt)  — 01 Fundamentals Container Anatomy
 
 ## Related Lessons
 

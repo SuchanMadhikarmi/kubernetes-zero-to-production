@@ -16,6 +16,7 @@ tags: [kubernetes, gitops, argocd, continuous-deployment, reconciliation, self-h
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -547,6 +548,12 @@ Key facts:
 - [GitOps Principles](https://opengitops.dev/)
 - [Kubernetes Documentation: CRDs](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
 - [ArgoCD Example Apps](https://github.com/argoproj/argocd-example-apps)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`gitops-argocd.txt`](../../diagrams/gitops-argocd.txt)  — Gitops Argocd
 
 ## Related Lessons
 

@@ -16,6 +16,7 @@ tags: [kubernetes, ingress, service, kube-proxy, networking, 502, bad-gateway, t
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -586,6 +587,13 @@ Key facts:
 - [Kubernetes Documentation: Service](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [NGINX Ingress Controller Documentation](https://kubernetes.github.io/ingress-nginx/)
 - [Kubernetes Documentation: Ingress Concepts](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-networking-cni-service-ingress.txt`](../../diagrams/04-networking-cni-service-ingress.txt)  — 04 Networking Cni Service Ingress
+- [`service-and-ingress.txt`](../../diagrams/service-and-ingress.txt)  — Service And Ingress
 
 ## Related Lessons
 

@@ -16,6 +16,7 @@ tags: [kubernetes, security, security-context, runasnonroot, capabilities, read-
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -535,6 +536,12 @@ Key facts:
 - [Kubernetes Documentation: Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
 - [Kubernetes Documentation: Linux Capabilities](https://kubernetes.io/docs/concepts/security/)
 - [Kubernetes Blog: Security Contexts and Pod Security Standards](https://kubernetes.io/blog/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`07-security-rbac-sa-podsecurity.txt`](../../diagrams/07-security-rbac-sa-podsecurity.txt)  — 07 Security Rbac Sa Podsecurity
 
 ## Related Lessons
 

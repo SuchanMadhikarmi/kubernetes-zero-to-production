@@ -16,6 +16,7 @@ tags: [kubernetes, cka, etcd, etcdctl, backup, restore, snapshot, disaster-recov
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -477,6 +478,12 @@ mv /tmp/*.yaml /etc/kubernetes/manifests/
 - [Kubernetes: Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)
 - [etcd Documentation](https://etcd.io/docs/)
 - [etcd Interacting with 3.0+ (etcdctl)](https://etcd.io/docs/v3.5/dev-internal/interacting_v3/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`14-cka-workflow.txt`](../../diagrams/14-cka-workflow.txt)  — 14 Cka Workflow
 
 ## Related Lessons
 

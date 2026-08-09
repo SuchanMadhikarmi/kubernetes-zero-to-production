@@ -16,6 +16,7 @@ tags: [kubernetes, autoscaling, hpa, metrics-server, cpu, production]
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -560,6 +561,12 @@ Key facts:
 - [Kubernetes Documentation: Metrics Server](https://github.com/kubernetes-sigs/metrics-server)
 - [Kubernetes Documentation: Cluster Autoscaler](https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler)
 - [KEDA Documentation](https://keda.sh/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

@@ -16,6 +16,7 @@ tags: [kubernetes, configmaps, secrets, configuration, environment-variables, vo
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -638,6 +639,12 @@ Key facts:
 - [Kubernetes Documentation: Twelve-Factor App](https://12factor.net/config)
 - [Kubernetes Documentation: Encryption at Rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
 - [Kubernetes Documentation: External Secrets Operator](https://external-secrets.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`06-configuration-configmap-secret-qos.txt`](../../diagrams/06-configuration-configmap-secret-qos.txt)  — 06 Configuration Configmap Secret Qos
 
 ## Related Lessons
 

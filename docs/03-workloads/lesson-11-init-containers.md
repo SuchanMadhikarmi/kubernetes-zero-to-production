@@ -16,6 +16,7 @@ tags: [kubernetes, workloads, init-containers, emptydir, pod-lifecycle, setup, p
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -530,6 +531,12 @@ Key facts:
 - [Kubernetes Documentation: Init Containers](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/)
 - [Kubernetes Documentation: Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 - [Kubernetes Documentation: EmptyDir Volumes](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt) — 03 Workloads Pod Lifecycle
 
 ## Related Lessons
 

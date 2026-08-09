@@ -16,6 +16,7 @@ tags: [kubernetes, node-pressure, eviction, memory-pressure, disk-pressure, qos,
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -479,6 +480,12 @@ Key facts:
 - [Kubernetes Documentation: Configure Pod Distribution Budget](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)
 - [Kubernetes Documentation: Resource Quality of Service](https://kubernetes.io/docs/concepts/workloads/pods/resources/)
 - [Kubernetes Blog: Managing Resource Quotas](https://kubernetes.io/blog/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`13-debug-funnel.txt`](../../diagrams/13-debug-funnel.txt)  — 13 Debug Funnel
 
 ## Related Lessons
 

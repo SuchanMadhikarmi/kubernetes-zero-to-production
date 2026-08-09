@@ -16,6 +16,7 @@ tags: [kubernetes, argocd, argo-rollouts, progressive-delivery, canary, blue-gre
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -519,6 +520,12 @@ kubectl argo rollouts promote my-app-rollout
 - [Argo Rollouts Documentation](https://argoproj.github.io/argo-rollouts/)
 - [Progressive Delivery Patterns](https://launchdarkly.com/blog/progressive-delivery/)
 - [Argo Rollouts Concepts: Canary](https://argoproj.github.io/argo-rollouts/features/canary/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

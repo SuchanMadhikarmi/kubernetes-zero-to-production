@@ -16,6 +16,7 @@ tags: [kubernetes, prometheus, grafana, promql, alertmanager, servicemonitor, mo
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -474,6 +475,12 @@ kubectl delete namespace monitoring
 - [Prometheus Query Language (PromQL)](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 - [kube-prometheus-stack Helm chart](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack)
 - [Grafana Documentation](https://grafana.com/docs/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`08-observability-prometheus-loki-probes.txt`](../../diagrams/08-observability-prometheus-loki-probes.txt)  — 08 Observability Prometheus Loki Probes
 
 ## Related Lessons
 

@@ -16,6 +16,7 @@ tags: [kubernetes, resources, requests, limits, oomkilled, qos, cgroups, cpu, me
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -601,6 +602,13 @@ Key facts:
 - [Kubernetes Documentation: Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
 - [Linux man page: cgroups(7)](https://man7.org/linux/man-pages/man7/cgroups.7.html)
 - [The Dangers of CPU Limits](https://dnastacio.medium.com/the-dangers-of-cpu-limits-4989a27b464e)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`06-resource-qos.txt`](../../diagrams/06-resource-qos.txt)  — 06 Resource Qos
+- [`06-configuration-configmap-secret-qos.txt`](../../diagrams/06-configuration-configmap-secret-qos.txt)  — 06 Configuration Configmap Secret Qos
 
 ## Related Lessons
 

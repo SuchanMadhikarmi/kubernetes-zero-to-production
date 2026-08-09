@@ -16,6 +16,7 @@ tags: [kubernetes, observability, logging, stdout, stderr, kubectl-logs, multi-c
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -500,6 +501,12 @@ Key facts:
 - [Twelve-Factor App: Logs](https://12factor.net/logs)
 - [Fluent Bit Documentation](https://docs.fluentbit.io/)
 - [Loki Documentation](https://grafana.com/docs/loki/latest/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`08-observability-prometheus-loki-probes.txt`](../../diagrams/08-observability-prometheus-loki-probes.txt)  — 08 Observability Prometheus Loki Probes
 
 ## Related Lessons
 

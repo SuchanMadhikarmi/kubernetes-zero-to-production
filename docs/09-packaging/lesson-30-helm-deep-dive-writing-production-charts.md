@@ -16,6 +16,7 @@ tags: [kubernetes, helm, templating, charts, values, conditionals, loops, produc
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -554,6 +555,12 @@ Answers: 1-B, 2-B, 3-B, 4-B, 5-B
 - [Helm Documentation - Charts](https://helm.sh/docs/topics/charts/)
 - [Helm Documentation - Templates](https://helm.sh/docs/chart_template_guide/)
 - [Kustomize vs Helm discussion](https://helm.sh/docs/faq/charts/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`09-helm-release.txt`](../../diagrams/09-helm-release.txt)  — 09 Helm Release
 
 ## Related Lessons
 

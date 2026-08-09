@@ -16,6 +16,7 @@ tags: [kubernetes, persistent-volumes, persistent-volume-claims, storage-classes
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -602,6 +603,13 @@ Key facts:
 - [Kubernetes Documentation: CSI Drivers](https://kubernetes.io/docs/concepts/storage/container-storage-interface/)
 - [Kubernetes Documentation: Volume Snapshot](https://kubernetes.io/docs/concepts/storage/volume-snapshots/)
 - [Velero Documentation](https://velero.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`05-storage-pvc-csi-pv.txt`](../../diagrams/05-storage-pvc-csi-pv.txt)  — 05 Storage Pvc Csi Pv
+- [`storage-provisioning.txt`](../../diagrams/storage-provisioning.txt)  — Storage Provisioning
 
 ## Related Lessons
 

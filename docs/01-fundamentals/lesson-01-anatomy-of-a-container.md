@@ -16,6 +16,7 @@ tags: [kubernetes, containers, namespaces, cgroups, linux, docker]
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -606,6 +607,12 @@ Key facts:
 - [Docker Documentation](https://docs.docker.com/)
 - [containerd](https://containerd.io/)
 - [CRI-O](https://cri-o.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`01-fundamentals-container-anatomy.txt`](../../diagrams/01-fundamentals-container-anatomy.txt)  — 01 Fundamentals Container Anatomy
 
 ## Related Lessons
 

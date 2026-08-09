@@ -16,6 +16,7 @@ tags: [kubernetes, networking, cni, network-policies, micro-segmentation, securi
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -504,6 +505,12 @@ Key facts:
 - [Kubernetes Documentation: CNI](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)
 - [Calico Documentation](https://docs.tigera.io/calico/latest/about/)
 - [Cilium Documentation](https://docs.cilium.io/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-network-policy.txt`](../../diagrams/04-network-policy.txt)  — 04 Network Policy
 
 ## Related Lessons
 

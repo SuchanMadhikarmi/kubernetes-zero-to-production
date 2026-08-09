@@ -16,6 +16,7 @@ tags: [kubernetes, troubleshooting, sre, debugging, crashloopbackoff, imagepullb
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -585,6 +586,12 @@ Key facts:
 - [Kubernetes Documentation: Troubleshooting Clusters](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
 - [Kubernetes Documentation: Application Troubleshooting](https://kubernetes.io/docs/tasks/debug/debug-application/)
 - [Google SRE Book](https://sre.google/sre-book/table-of-contents/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`13-debug-funnel.txt`](../../diagrams/13-debug-funnel.txt)  — 13 Debug Funnel
 
 ## Related Lessons
 

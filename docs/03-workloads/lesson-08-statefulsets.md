@@ -16,6 +16,7 @@ tags: [kubernetes, statefulsets, headless-service, stable-identity, volumeclaimt
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -579,6 +580,12 @@ Key facts:
 - [Kubernetes Documentation: Headless Services](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)
 - [Kubernetes Documentation: Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Kubernetes Documentation: Pod Anti-Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#pod-affinity-and-anti-affinity)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt)  — 03 Workloads Pod Lifecycle
 
 ## Related Lessons
 

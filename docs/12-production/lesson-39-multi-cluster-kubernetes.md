@@ -16,6 +16,7 @@ tags: [kubernetes, multi-cluster, gitops, argocd, applicationset, active-active,
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -497,6 +498,12 @@ Key facts:
 - [Cluster API Book](https://cluster-api.sigs.k8s.io/)
 - [AWS Route53 Documentation](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html)
 - [Kubernetes Documentation: Multicluster](https://kubernetes.io/docs/concepts/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`12-hpa-velero-dr.txt`](../../diagrams/12-hpa-velero-dr.txt)  — 12 Hpa Velero Dr
 
 ## Related Lessons
 

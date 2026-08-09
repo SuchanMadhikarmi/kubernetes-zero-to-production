@@ -16,6 +16,7 @@ tags: [kubernetes, services, endpoints, clusterip, nodeport, kube-proxy, iptable
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -583,6 +584,13 @@ Key facts:
 - [Kubernetes Documentation: EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 - [Kubernetes Documentation: DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes Documentation: kube-proxy](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`04-networking-cni-service-ingress.txt`](../../diagrams/04-networking-cni-service-ingress.txt)  — 04 Networking Cni Service Ingress
+- [`service-and-ingress.txt`](../../diagrams/service-and-ingress.txt)  — Service And Ingress
 
 ## Related Lessons
 

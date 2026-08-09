@@ -16,6 +16,7 @@ tags: [kubernetes, daemonsets, node-local, logging, monitoring, infrastructure]
 - [Core Concepts](#core-concepts)
 - [Architecture](#architecture)
 - [ASCII Diagrams](#ascii-diagrams)
+- [Standalone Diagrams](#standalone-diagrams)
 - [Hands-on](#hands-on)
 - [Commands](#commands)
 - [YAML Explanation](#yaml-explanation)
@@ -541,6 +542,12 @@ Key facts:
 - [Kubernetes Documentation: Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
 - [Fluent Bit Documentation](https://docs.fluentbit.io/)
 - [Prometheus Node Exporter](https://github.com/prometheus/node_exporter)
+
+## Standalone Diagrams
+
+For a larger, reusable view of the concepts above, see these ASCII diagrams:
+
+- [`03-workloads-pod-lifecycle.txt`](../../diagrams/03-workloads-pod-lifecycle.txt)  — 03 Workloads Pod Lifecycle
 
 ## Related Lessons
 
