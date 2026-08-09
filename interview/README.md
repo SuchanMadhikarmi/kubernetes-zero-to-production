@@ -29,6 +29,7 @@ All interview guides are complete. Each file groups questions by difficulty (beg
 | [security.md](security.md) | Module 07 - RBAC, ServiceAccounts, Pod Security |
 | [observability.md](observability.md) | Module 08 - Prometheus, Grafana, Loki, probes |
 | [gitops.md](gitops.md) | Modules 09-11 - Helm, Kustomize, ArgoCD, Operators |
+| [operators.md](operators.md) | Module 11 - CRDs, Operators, reconciliation |
 | [production.md](production.md) | Module 12 - HPA, node upgrades, Velero |
 | [troubleshooting.md](troubleshooting.md) | Module 13 - debugging scenarios, diagnosis |
 | [capstone.md](capstone.md) | Module 14 - CKA, STAR method, career strategy |

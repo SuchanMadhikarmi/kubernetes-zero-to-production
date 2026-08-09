@@ -1,8 +1,8 @@
 # Kubernetes Zero to Production
 
-![lessons](https://img.shields.io/badge/lessons-46-blue) ![modules](https://img.shields.io/badge/modules-14-brightgreen) ![labs](https://img.shields.io/badge/labs-42-orange) ![license](https://img.shields.io/badge/license-Apache%202.0-blue)
+![lessons](https://img.shields.io/badge/lessons-46-blue) ![modules](https://img.shields.io/badge/modules-14-brightgreen) ![labs](https://img.shields.io/badge/labs-46-orange) ![license](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-A production-oriented, end-to-end Kubernetes learning repository. It takes you from absolute beginner to production-ready operator through **46 sequential lessons**, **42 hands-on labs**, and a complete ecosystem of manifests, diagrams, cheat sheets, revision notes, and interview guides built around one consistent structure.
+A production-oriented, end-to-end Kubernetes learning repository. It takes you from absolute beginner to production-ready operator through **46 sequential lessons**, **46 hands-on labs**, and a complete ecosystem of manifests, diagrams, cheat sheets, revision notes, and interview guides built around one consistent structure.
 
 > If you learn better by doing, start here. If you are preparing for an interview or a certification, this repository is built for you too. Everything follows the same template, so nothing surprises you.
 
@@ -53,7 +53,7 @@ Most Kubernetes content shares one of two problems: it is either so shallow that
 |------|-------|-----------|
 | Lessons | 46 | [docs/](docs/README.md) |
 | Curriculum modules | 14 | [docs/](docs/README.md) |
-| Hands-on labs | 42 | [labs/](labs/README.md) |
+| Hands-on labs | 46 | [labs/](labs/README.md) |
 | Kubernetes manifests | 20 | [manifests/](manifests/README.md) |
 | Architecture diagrams | 6 | [diagrams/](diagrams/README.md) |
 | Static assets | 3 | [assets/](assets/README.md) |
