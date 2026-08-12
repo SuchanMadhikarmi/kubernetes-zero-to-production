@@ -54,12 +54,12 @@ Most Kubernetes content shares one of two problems: it is either so shallow that
 | Lessons | 46 | [docs/](docs/README.md) |
 | Curriculum modules | 14 | [docs/](docs/README.md) |
 | Hands-on labs | 46 | [labs/](labs/README.md) |
-| Kubernetes manifests | 20 | [manifests/](manifests/README.md) |
-| Architecture diagrams | 6 | [diagrams/](diagrams/README.md) |
-| Static assets | 3 | [assets/](assets/README.md) |
+| Kubernetes manifests | 47 | [manifests/](manifests/README.md) |
+| Architecture diagrams | 23 | [diagrams/](diagrams/README.md) |
+| Static assets | 2 | [assets/](assets/README.md) |
 | Cheat sheets | 13 | [cheatsheets/](cheatsheets/README.md) |
 | Revision notes | 13 | [revision/](revision/README.md) |
-| Interview guides | 12 | [interview/](interview/README.md) |
+| Interview guides | 13 | [interview/](interview/README.md) |
 | Helper scripts | 6 | [scripts/](scripts/README.md) |
 
 ## Navigating the Repository

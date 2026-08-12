@@ -1,5 +1,5 @@
 site_name: Kubernetes Zero to Hero
-site_description: Production-oriented Kubernetes learning path with 47 lessons, labs, manifests, and certification preparation.
+site_description: Production-oriented Kubernetes learning path with 46 lessons, labs, manifests, and certification preparation.
 docs_dir: docs
 use_directory_urls: true
 theme:
